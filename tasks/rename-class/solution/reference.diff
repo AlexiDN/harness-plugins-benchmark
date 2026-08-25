@@ -1,0 +1,59 @@
+diff -ru project/src/openstoreplugin/controller_plugin.py /tmp/rc-solution/src/openstoreplugin/controller_plugin.py
+--- project/src/openstoreplugin/controller_plugin.py	2026-08-25 21:25:34.856863728 +0200
++++ /tmp/rc-solution/src/openstoreplugin/controller_plugin.py	2026-08-25 21:25:40.448837312 +0200
+@@ -8,13 +8,13 @@
+ from openstoreplugin.models.controller_hooks import ControllerHooks
+ 
+ from openstoreplugin.models.store_config import OpenStoreConfigModel
+-from openstoreplugin.models.application_config import ApplicationConfiguration
++from openstoreplugin.models.config import AppConfig
+ from openstoreplugin.enums import TaskResponse, TaskStatus
+ from openstoreplugin.connectors import DockerEngineConnector
+ 
+ 
+ class ControllerPlugin:
+-    application_config: ApplicationConfiguration
++    application_config: AppConfig
+     docker_connector: DockerEngineConnector
+     authentik_connector: AuthentikConnector
+     tasks_registry: dict[str, ControllerTask]
+@@ -24,7 +24,7 @@
+ 
+     def __init__(
+         self,
+-        application_config: ApplicationConfiguration,
++        application_config: AppConfig,
+         store_config: OpenStoreConfigModel,
+         hooks: ControllerHooks,
+     ) -> None:
+Only in project/src/openstoreplugin/models: application_config.py
+Only in /tmp/rc-solution/src/openstoreplugin/models: config.py
+diff -ru project/src/openstoreplugin/models/controller_hooks.py /tmp/rc-solution/src/openstoreplugin/models/controller_hooks.py
+--- project/src/openstoreplugin/models/controller_hooks.py	2026-08-25 21:25:34.856863728 +0200
++++ /tmp/rc-solution/src/openstoreplugin/models/controller_hooks.py	2026-08-25 21:25:45.876811599 +0200
+@@ -1,7 +1,7 @@
+ from typing import TYPE_CHECKING
+ 
+ if TYPE_CHECKING:
+-    from openstoreplugin.models.application_config import ApplicationConfiguration
++    from openstoreplugin.models.config import AppConfig
+ 
+ 
+ class ControllerHooks:
+@@ -11,6 +11,6 @@
+     Extend with new methods here (e.g. update_version) as new use cases show up.
+     """
+ 
+-    def save_config(self, config: "ApplicationConfiguration") -> None:
++    def save_config(self, config: "AppConfig") -> None:
+         """Persist the (possibly updated) application configuration."""
+         raise NotImplementedError
+diff -ru project/src/openstoreplugin/models/__init__.py /tmp/rc-solution/src/openstoreplugin/models/__init__.py
+--- project/src/openstoreplugin/models/__init__.py	2026-08-25 21:25:34.852863747 +0200
++++ /tmp/rc-solution/src/openstoreplugin/models/__init__.py	2026-08-25 21:25:45.876811599 +0200
+@@ -1,4 +1,4 @@
+-from .application_config import *
++from .config import *
+ from .docker import *
+ from .base_model import *
+ from .smarthost import *
