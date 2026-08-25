@@ -16,9 +16,11 @@ resulting repo and records pass/fail, tokens, cost, and duration. Repeat N
 times per condition, aggregate, compare.
 
 ```
+Dockerfile.base   # Python + a pinned claude CLI version, shared by every task
 tasks/<task-id>/
   task.md       # prompt given to the agent — the only thing it sees
-  Dockerfile    # image with the target project + claude CLI baked in
+  Dockerfile    # FROM benchmark-base, adds this task's project/ on top
+  project/      # the synthetic target project's starting state for this task
   tests/        # hidden e2e verification, never shown to the agent
   solution/     # optional reference diff, for sanity-checking the task itself
 
@@ -26,14 +28,19 @@ harness/        # orchestration code (Python)
 reports/        # run outputs (gitignored, except example)
 ```
 
+Images are built locally on demand (`docker build`), never pushed to a
+registry — see `PLAN.md` for why and when that might change.
+
 ## Status
 
-Bootstrapping. No tasks or harness code yet — see open issues.
+Bootstrapping. `Dockerfile.base` builds and runs. No tasks or harness code
+yet — see open issues.
 
 ## Usage
 
 ```
+docker build -f Dockerfile.base -t benchmark-base:latest .
 python harness/run.py --task tasks/rename-class --plugin ../place-du-marche/plugins/python-dev --runs 5
 ```
 
-(not implemented yet)
+(harness not implemented yet)
