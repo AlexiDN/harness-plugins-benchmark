@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""Run a benchmark task N times, with and without a plugin, and score it.
+
+Usage:
+    python harness/run.py --task tasks/rename-class --plugin ../place-du-marche/plugins/python-dev --runs 5
+    python harness/run.py --task tasks/rename-class --runs 5   # baseline only
+"""
+import argparse
+import datetime
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import uuid
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+BASE_IMAGE = "benchmark-base:latest"
+CREDENTIALS_PATH = Path.home() / ".claude" / ".credentials.json"
+
+
+def build_task_image(task_dir: Path) -> str:
+    tag = f"benchmark-task-{task_dir.name}:latest"
+    subprocess.run(
+        ["docker", "build", "-t", tag, "-f", str(task_dir / "Dockerfile"), str(task_dir)],
+        check=True,
+    )
+    return tag
+
+
+def auth_docker_args() -> list[str]:
+    """Pick API-key/env auth if configured, else fall back to mounted OAuth credentials."""
+    if os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"):
+        args = []
+        for var in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL"):
+            if os.environ.get(var):
+                args += ["-e", f"{var}={os.environ[var]}"]
+        return args
+    if CREDENTIALS_PATH.exists():
+        return ["-v", f"{CREDENTIALS_PATH}:/home/node/.claude/.credentials.json:ro"]
+    raise RuntimeError(
+        "No auth available: set ANTHROPIC_API_KEY/ANTHROPIC_AUTH_TOKEN, "
+        f"or run `claude login` on the host to populate {CREDENTIALS_PATH}"
+    )
+
+
+def run_agent(image: str, task_dir: Path, plugin: Path | None, workdir: Path) -> dict:
+    prompt = (task_dir / "task.md").read_text()
+    mounts = ["-v", f"{workdir}:/project"]
+    extra_args = []
+    if plugin is not None:
+        mounts += ["-v", f"{plugin.resolve()}:/plugin:ro"]
+        extra_args += ["--plugin-dir", "/plugin"]
+
+    cmd = [
+        "docker", "run", "--rm",
+        "--user", "1000:1000",
+        *mounts,
+        *auth_docker_args(),
+        image,
+        "claude", "-p", prompt,
+        "--output-format", "json",
+        "--permission-mode", "bypassPermissions",
+        *extra_args,
+    ]
+
+    started = datetime.datetime.now(datetime.timezone.utc)
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    finished = datetime.datetime.now(datetime.timezone.utc)
+
+    result = {
+        "started_at": started.isoformat(),
+        "duration_s": (finished - started).total_seconds(),
+        "returncode": proc.returncode,
+        "stderr_tail": proc.stderr[-2000:],
+    }
+    try:
+        result["agent"] = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        result["agent_raw_stdout"] = proc.stdout[-2000:]
+    return result
+
+
+def score(image: str, task_dir: Path, workdir: Path) -> dict:
+    tests_dir = task_dir / "tests"
+    if not tests_dir.exists():
+        return {"scored": False, "reason": "no tests/ dir"}
+    proc = subprocess.run(
+        [
+            "docker", "run", "--rm",
+            "-v", f"{workdir}/src:/project/src:ro",
+            "-v", f"{tests_dir}:/tests:ro",
+            "-e", "PYTHONPATH=/project/src",
+            "--entrypoint", "python3",
+            image,
+            "-m", "pytest", "/tests", "-v", "-p", "no:cacheprovider",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    return {
+        "scored": True,
+        "passed": proc.returncode == 0,
+        "returncode": proc.returncode,
+        "output_tail": (proc.stdout + proc.stderr)[-3000:],
+    }
+
+
+def run_once(task_dir: Path, image: str, plugin: Path | None, condition: str, run_idx: int) -> dict:
+    with tempfile.TemporaryDirectory(prefix=f"benchmark-{task_dir.name}-") as tmp:
+        workdir = Path(tmp) / "project"
+        shutil.copytree(task_dir / "project", workdir)
+
+        agent_result = run_agent(image, task_dir, plugin, workdir)
+        score_result = score(image, task_dir, workdir)
+
+        report = {
+            "run_id": str(uuid.uuid4()),
+            "task": task_dir.name,
+            "condition": condition,
+            "run_index": run_idx,
+            **agent_result,
+            "score": score_result,
+        }
+
+        reports_dir = REPO_ROOT / "reports"
+        reports_dir.mkdir(exist_ok=True)
+        out_path = reports_dir / f"{task_dir.name}-{condition}-{run_idx}-{report['run_id'][:8]}.json"
+        out_path.write_text(json.dumps(report, indent=2))
+
+        usage = agent_result.get("agent", {}).get("usage", {}) or {}
+        tokens_in = usage.get("input_tokens")
+        tokens_out = usage.get("output_tokens")
+        cache_read = usage.get("cache_read_input_tokens")
+        cost = agent_result.get("agent", {}).get("total_cost_usd")
+        cost_str = f"${cost:.3f}" if isinstance(cost, (int, float)) else "cost=n/a"
+        print(
+            f"[{condition} #{run_idx}] passed={score_result.get('passed')} "
+            f"tokens_in={tokens_in} tokens_out={tokens_out} cache_read={cache_read} {cost_str} "
+            f"-> {out_path}"
+        )
+        return report
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--task", required=True, type=Path, help="path to tasks/<task-id>")
+    ap.add_argument("--plugin", type=Path, default=None, help="path to plugin dir; omit for baseline-only")
+    ap.add_argument("--runs", type=int, default=1)
+    args = ap.parse_args()
+
+    task_dir = args.task.resolve()
+    image = build_task_image(task_dir)
+
+    for run_idx in range(args.runs):
+        run_once(task_dir, image, None, "baseline", run_idx)
+        if args.plugin is not None:
+            run_once(task_dir, image, args.plugin, "treatment", run_idx)
+
+
+if __name__ == "__main__":
+    main()

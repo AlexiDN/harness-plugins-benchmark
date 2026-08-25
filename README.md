@@ -33,14 +33,15 @@ registry — see `PLAN.md` for why and when that might change.
 
 ## Status
 
-Bootstrapping. `Dockerfile.base` builds and runs. No tasks or harness code
-yet — see open issues.
+Pipeline works end-to-end on one task (`tasks/rename-class`, a mechanical
+rename+move): Docker build → agent run → hidden pytest scoring → JSON
+report in `reports/`. No plugin exists yet to run as treatment, and no
+rollup/aggregation step across multiple runs yet — see `PLAN.md`.
 
 ## Usage
 
 ```
 docker build -f Dockerfile.base -t benchmark-base:latest .
+python harness/run.py --task tasks/rename-class --runs 1
 python harness/run.py --task tasks/rename-class --plugin ../place-du-marche/plugins/python-dev --runs 5
 ```
-
-(harness not implemented yet)
