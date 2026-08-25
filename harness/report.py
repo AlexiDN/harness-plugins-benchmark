@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Aggregate reports/*.json for a task into a Markdown summary.
+
+Usage:
+    python harness/report.py --task rename-class
+    python harness/report.py --task rename-class > reports/rename-class-summary.md
+"""
+import argparse
+import json
+import statistics
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def mean_or_none(values: list) -> float | None:
+    values = [v for v in values if v is not None]
+    return statistics.mean(values) if values else None
+
+
+def fmt(value, digits=0, prefix="", suffix=""):
+    if value is None:
+        return "n/a"
+    return f"{prefix}{value:.{digits}f}{suffix}"
+
+
+def summarize(runs: list[dict]) -> dict:
+    n = len(runs)
+    passed = sum(1 for r in runs if r.get("score", {}).get("passed"))
+    durations = [r.get("duration_s") for r in runs]
+    costs = [r.get("agent", {}).get("total_cost_usd") for r in runs]
+    tokens_in = [r.get("agent", {}).get("usage", {}).get("input_tokens") for r in runs]
+    tokens_out = [r.get("agent", {}).get("usage", {}).get("output_tokens") for r in runs]
+    cache_read = [r.get("agent", {}).get("usage", {}).get("cache_read_input_tokens") for r in runs]
+    turns = [r.get("agent", {}).get("num_turns") for r in runs]
+    return {
+        "n": n,
+        "pass_rate": passed / n if n else None,
+        "duration_s": mean_or_none(durations),
+        "cost_usd": mean_or_none(costs),
+        "tokens_in": mean_or_none(tokens_in),
+        "tokens_out": mean_or_none(tokens_out),
+        "cache_read": mean_or_none(cache_read),
+        "turns": mean_or_none(turns),
+    }
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--task", required=True, help="task id, e.g. rename-class")
+    args = ap.parse_args()
+
+    reports_dir = REPO_ROOT / "reports"
+    runs_by_condition: dict[str, list[dict]] = {}
+    for path in sorted(reports_dir.glob(f"{args.task}-*.json")):
+        report = json.loads(path.read_text())
+        runs_by_condition.setdefault(report["condition"], []).append(report)
+
+    if not runs_by_condition:
+        print(f"No reports found for task '{args.task}' in {reports_dir}")
+        return
+
+    print(f"# Benchmark report: {args.task}\n")
+    print("| condition | runs | pass rate | avg duration | avg cost | avg tokens in | avg tokens out | avg cache read | avg turns |")
+    print("|---|---|---|---|---|---|---|---|---|")
+    for condition in sorted(runs_by_condition):
+        s = summarize(runs_by_condition[condition])
+        pass_rate_pct = None if s["pass_rate"] is None else s["pass_rate"] * 100
+        print(
+            f"| {condition} | {s['n']} | {fmt(pass_rate_pct, 0, suffix='%')} "
+            f"| {fmt(s['duration_s'], 1, suffix='s')} | {fmt(s['cost_usd'], 3, prefix='$')} "
+            f"| {fmt(s['tokens_in'], 0)} | {fmt(s['tokens_out'], 0)} | {fmt(s['cache_read'], 0)} | {fmt(s['turns'], 1)} |"
+        )
+
+
+if __name__ == "__main__":
+    main()
