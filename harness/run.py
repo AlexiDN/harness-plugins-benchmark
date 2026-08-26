@@ -45,6 +45,31 @@ def auth_docker_args() -> list[str]:
     )
 
 
+def extract_tool_calls(stream_lines: list[str]) -> list[str]:
+    """Tool names (in call order) the agent actually invoked, parsed from
+    --output-format stream-json. Lets a report distinguish "the plugin's tool
+    was available" from "the agent actually called it" -- e.g. whether the
+    agent invoked the Skill tool at all, and separately whether it went on to
+    call the plugin's MCP tools (mcp__<server>__<tool>), instead of just
+    trusting the agent's own prose summary of what it did.
+    """
+    names = []
+    for line in stream_lines:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            obj = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if obj.get("type") != "assistant":
+            continue
+        for block in obj.get("message", {}).get("content", []):
+            if block.get("type") == "tool_use" and block.get("name"):
+                names.append(block["name"])
+    return names
+
+
 def run_agent(image: str, task_dir: Path, plugin: Path | None, workdir: Path, model: str) -> dict:
     prompt = (task_dir / "task.md").read_text()
     mounts = ["-v", f"{workdir}:/project"]
@@ -61,7 +86,8 @@ def run_agent(image: str, task_dir: Path, plugin: Path | None, workdir: Path, mo
         image,
         "claude", "-p", prompt,
         "--model", model,
-        "--output-format", "json",
+        "--output-format", "stream-json",
+        "--verbose",
         "--permission-mode", "bypassPermissions",
         # Isolation: exclude the user's globally-enabled plugins/settings so only the
         # explicitly mounted --plugin-dir (if any) affects this run. Without this a
@@ -74,15 +100,29 @@ def run_agent(image: str, task_dir: Path, plugin: Path | None, workdir: Path, mo
     proc = subprocess.run(cmd, capture_output=True, text=True)
     finished = datetime.datetime.now(datetime.timezone.utc)
 
+    stream_lines = proc.stdout.splitlines()
     result = {
         "started_at": started.isoformat(),
         "duration_s": (finished - started).total_seconds(),
         "returncode": proc.returncode,
         "stderr_tail": proc.stderr[-2000:],
+        "tool_calls": extract_tool_calls(stream_lines),
     }
-    try:
-        result["agent"] = json.loads(proc.stdout)
-    except json.JSONDecodeError:
+    # stream-json emits one JSON object per line; the final "result" line has
+    # the same summary fields (usage, cost, num_turns, result text...) the
+    # old single-shot "json" format returned as its only output.
+    for line in reversed(stream_lines):
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            obj = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if obj.get("type") == "result":
+            result["agent"] = obj
+            break
+    else:
         result["agent_raw_stdout"] = proc.stdout[-2000:]
     return result
 
@@ -157,9 +197,13 @@ def run_once(task_dir: Path, image: str, plugin: Path | None, condition: str, ru
         cache_read = usage.get("cache_read_input_tokens")
         cost = agent_result.get("agent", {}).get("total_cost_usd")
         cost_str = f"${cost:.3f}" if isinstance(cost, (int, float)) else "cost=n/a"
+        tool_calls = agent_result.get("tool_calls", [])
+        skill_used = "Skill" in tool_calls
+        mcp_calls = [t for t in tool_calls if t.startswith("mcp__")]
         print(
             f"[{condition} #{run_idx}] passed={score_result.get('passed')} "
             f"tokens_in={tokens_in} tokens_out={tokens_out} cache_read={cache_read} {cost_str} "
+            f"skill_used={skill_used} mcp_calls={mcp_calls} "
             f"-> {out_path}"
         )
         return report

@@ -33,6 +33,8 @@ def summarize(runs: list[dict]) -> dict:
     tokens_out = [r.get("agent", {}).get("usage", {}).get("output_tokens") for r in runs]
     cache_read = [r.get("agent", {}).get("usage", {}).get("cache_read_input_tokens") for r in runs]
     turns = [r.get("agent", {}).get("num_turns") for r in runs]
+    skill_used = sum(1 for r in runs if "Skill" in r.get("tool_calls", []))
+    mcp_used = sum(1 for r in runs if any(t.startswith("mcp__") for t in r.get("tool_calls", [])))
     return {
         "n": n,
         "pass_rate": passed / n if n else None,
@@ -42,6 +44,8 @@ def summarize(runs: list[dict]) -> dict:
         "tokens_out": mean_or_none(tokens_out),
         "cache_read": mean_or_none(cache_read),
         "turns": mean_or_none(turns),
+        "skill_rate": skill_used / n if n else None,
+        "mcp_rate": mcp_used / n if n else None,
     }
 
 
@@ -61,15 +65,18 @@ def main():
         return
 
     print(f"# Benchmark report: {args.task}\n")
-    print("| condition | runs | pass rate | avg duration | avg cost | avg tokens in | avg tokens out | avg cache read | avg turns |")
-    print("|---|---|---|---|---|---|---|---|---|")
+    print("| condition | runs | pass rate | avg duration | avg cost | avg tokens in | avg tokens out | avg cache read | avg turns | skill used | mcp used |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|")
     for condition in sorted(runs_by_condition):
         s = summarize(runs_by_condition[condition])
         pass_rate_pct = None if s["pass_rate"] is None else s["pass_rate"] * 100
+        skill_rate_pct = None if s["skill_rate"] is None else s["skill_rate"] * 100
+        mcp_rate_pct = None if s["mcp_rate"] is None else s["mcp_rate"] * 100
         print(
             f"| {condition} | {s['n']} | {fmt(pass_rate_pct, 0, suffix='%')} "
             f"| {fmt(s['duration_s'], 1, suffix='s')} | {fmt(s['cost_usd'], 3, prefix='$')} "
-            f"| {fmt(s['tokens_in'], 0)} | {fmt(s['tokens_out'], 0)} | {fmt(s['cache_read'], 0)} | {fmt(s['turns'], 1)} |"
+            f"| {fmt(s['tokens_in'], 0)} | {fmt(s['tokens_out'], 0)} | {fmt(s['cache_read'], 0)} | {fmt(s['turns'], 1)} "
+            f"| {fmt(skill_rate_pct, 0, suffix='%')} | {fmt(mcp_rate_pct, 0, suffix='%')} |"
         )
 
 
