@@ -13,8 +13,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       python3-pip \
       git \
       ca-certificates \
+      curl \
     && rm -rf /var/lib/apt/lists/*
 
 RUN npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}
+
+# uv/uvx: needed by the dev-python plugin to run Serena MCP (`uvx --from git+...`).
+RUN curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin sh
+
+# Deliberately no ruff (or other lint/format tool) here: whether a task's
+# target project has ruff on PATH is part of what's being tested — the
+# dev-python plugin's ruff-gate hook fails open when it's absent (see its
+# README). If a task wants to exercise that hook, install ruff in the
+# task's own Dockerfile, the way a real target project would bring it.
 
 WORKDIR /project

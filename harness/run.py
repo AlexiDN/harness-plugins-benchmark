@@ -45,7 +45,7 @@ def auth_docker_args() -> list[str]:
     )
 
 
-def run_agent(image: str, task_dir: Path, plugin: Path | None, workdir: Path) -> dict:
+def run_agent(image: str, task_dir: Path, plugin: Path | None, workdir: Path, model: str) -> dict:
     prompt = (task_dir / "task.md").read_text()
     mounts = ["-v", f"{workdir}:/project"]
     extra_args = []
@@ -60,8 +60,13 @@ def run_agent(image: str, task_dir: Path, plugin: Path | None, workdir: Path) ->
         *auth_docker_args(),
         image,
         "claude", "-p", prompt,
+        "--model", model,
         "--output-format", "json",
         "--permission-mode", "bypassPermissions",
+        # Isolation: exclude the user's globally-enabled plugins/settings so only the
+        # explicitly mounted --plugin-dir (if any) affects this run. Without this a
+        # baseline run can be silently contaminated by a plugin's SessionStart hook.
+        "--setting-sources", "project,local",
         *extra_args,
     ]
 
@@ -86,12 +91,29 @@ def score(image: str, task_dir: Path, workdir: Path) -> dict:
     tests_dir = task_dir / "tests"
     if not tests_dir.exists():
         return {"scored": False, "reason": "no tests/ dir"}
+    # rename-class-style tasks are a pure library under src/, scored read-only with
+    # PYTHONPATH=/project/src. Tasks whose scorer needs to run the whole app (e.g. an
+    # E2E test that boots a throwaway postgres via pg_ctl, or imports app.main) need the
+    # full project writable and PYTHONPATH=/project instead — signal this per task with
+    # an empty marker file `tests/.needs_full_project`.
+    needs_full = (tests_dir / ".needs_full_project").exists()
+    if needs_full:
+        mount_args = ["-v", f"{workdir}:/project"]
+        pythonpath = "/project"
+        # postgres/initdb (started by conftest.py for E2E scoring) refuses to run as
+        # root, and needs a writable $HOME to place its temp cluster.
+        user_args = ["--user", "1000:1000", "-e", "HOME=/tmp"]
+    else:
+        mount_args = ["-v", f"{workdir}/src:/project/src:ro"]
+        pythonpath = "/project/src"
+        user_args = []
     proc = subprocess.run(
         [
             "docker", "run", "--rm",
-            "-v", f"{workdir}/src:/project/src:ro",
+            *mount_args,
+            *user_args,
             "-v", f"{tests_dir}:/tests:ro",
-            "-e", "PYTHONPATH=/project/src",
+            "-e", f"PYTHONPATH={pythonpath}",
             "--entrypoint", "python3",
             image,
             "-m", "pytest", "/tests", "-v", "-p", "no:cacheprovider",
@@ -107,12 +129,12 @@ def score(image: str, task_dir: Path, workdir: Path) -> dict:
     }
 
 
-def run_once(task_dir: Path, image: str, plugin: Path | None, condition: str, run_idx: int) -> dict:
+def run_once(task_dir: Path, image: str, plugin: Path | None, condition: str, run_idx: int, model: str) -> dict:
     with tempfile.TemporaryDirectory(prefix=f"benchmark-{task_dir.name}-") as tmp:
         workdir = Path(tmp) / "project"
         shutil.copytree(task_dir / "project", workdir)
 
-        agent_result = run_agent(image, task_dir, plugin, workdir)
+        agent_result = run_agent(image, task_dir, plugin, workdir, model)
         score_result = score(image, task_dir, workdir)
 
         report = {
@@ -148,15 +170,16 @@ def main():
     ap.add_argument("--task", required=True, type=Path, help="path to tasks/<task-id>")
     ap.add_argument("--plugin", type=Path, default=None, help="path to plugin dir; omit for baseline-only")
     ap.add_argument("--runs", type=int, default=1)
+    ap.add_argument("--model", default="haiku", help="claude CLI --model value, e.g. haiku, sonnet, opus (default: haiku)")
     args = ap.parse_args()
 
     task_dir = args.task.resolve()
     image = build_task_image(task_dir)
 
     for run_idx in range(args.runs):
-        run_once(task_dir, image, None, "baseline", run_idx)
+        run_once(task_dir, image, None, "baseline", run_idx, args.model)
         if args.plugin is not None:
-            run_once(task_dir, image, args.plugin, "treatment", run_idx)
+            run_once(task_dir, image, args.plugin, "treatment", run_idx, args.model)
 
 
 if __name__ == "__main__":
