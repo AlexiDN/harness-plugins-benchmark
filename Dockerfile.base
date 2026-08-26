@@ -14,12 +14,21 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       git \
       ca-certificates \
       curl \
+      jq \
     && rm -rf /var/lib/apt/lists/*
 
 RUN npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}
 
 # uv/uvx: needed by the dev-python plugin to run Serena MCP (`uvx --from git+...`).
 RUN curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin sh
+
+# Pre-create ~/.claude owned by node (uid 1000, the --user the harness runs
+# containers as). Without this, bind-mounting only .credentials.json into it
+# (harness/run.py's auth_docker_args) makes Docker auto-create the parent dir
+# owned by root, and Claude Code then fails with EACCES trying to mkdir
+# ~/.claude/plugins or ~/.claude/projects under it -- a Stop hook that needs
+# that write to complete (e.g. dev-python's ruff-gate.sh) silently never runs.
+RUN mkdir -p /home/node/.claude && chown -R node:node /home/node/.claude
 
 # Deliberately no ruff (or other lint/format tool) here: whether a task's
 # target project has ruff on PATH is part of what's being tested — the
