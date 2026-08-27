@@ -8,6 +8,7 @@ Usage:
 import argparse
 import json
 import statistics
+import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -59,10 +60,28 @@ def main():
     for path in sorted(reports_dir.glob(f"{args.task}-*.json")):
         report = json.loads(path.read_text())
         runs_by_condition.setdefault(report["condition"], []).append(report)
+    # baseline-pool/<task>/<hash>/ holds baselines reused across treatment
+    # iterations (see --baseline-pool-min in run.py) -- fold every hash's
+    # baselines in too, alongside any ad-hoc reports/<task>-baseline-*.json.
+    pool_root = reports_dir / "baseline-pool" / args.task
+    if pool_root.exists():
+        for path in sorted(pool_root.glob(f"*/{args.task}-baseline-*.json")):
+            report = json.loads(path.read_text())
+            runs_by_condition.setdefault(report["condition"], []).append(report)
 
     if not runs_by_condition:
         print(f"No reports found for task '{args.task}' in {reports_dir}")
         return
+
+    baseline_hashes = {r.get("task_hash") for r in runs_by_condition.get("baseline", []) if r.get("task_hash")}
+    treatment_hashes = {r.get("task_hash") for r in runs_by_condition.get("treatment", []) if r.get("task_hash")}
+    if baseline_hashes and treatment_hashes and baseline_hashes != treatment_hashes:
+        print(
+            f"WARNING: baseline task_hash(es) {baseline_hashes} differ from "
+            f"treatment task_hash(es) {treatment_hashes} -- the task content "
+            "changed between when these were run, comparison may not be valid.",
+            file=sys.stderr,
+        )
 
     print(f"# Benchmark report: {args.task}\n")
     print("| condition | runs | pass rate | avg duration | avg cost | avg tokens in | avg tokens out | avg cache read | avg turns | skill used | mcp used |")

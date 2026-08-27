@@ -4,13 +4,18 @@
 Usage:
     python harness/run.py --task tasks/rename-class --plugin <path-to-plugin> --runs 5
     python harness/run.py --task tasks/rename-class --runs 5   # baseline only
+    python harness/run.py --task tasks/rename-class --plugin <path> --runs 5 --parallel 5
+    python harness/run.py --task tasks/rename-class --plugin <path> --runs 5 --baseline-pool-min 10
 """
 import argparse
+import concurrent.futures
 import datetime
+import hashlib
 import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import uuid
 from pathlib import Path
@@ -18,6 +23,19 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 BASE_IMAGE = "benchmark-base:latest"
 CREDENTIALS_PATH = Path.home() / ".claude" / ".credentials.json"
+
+
+def hash_task_dir(task_dir: Path) -> str:
+    """Short hash over every file's relative path + content under the task dir
+    (task.md, project/, tests/, solution/, Dockerfile, ...). Changes whenever
+    anything about the task changes, so a baseline pool keyed by this hash is
+    never silently reused against a task that has since been edited.
+    """
+    digest = hashlib.sha256()
+    for path in sorted(p for p in task_dir.rglob("*") if p.is_file()):
+        digest.update(str(path.relative_to(task_dir)).encode())
+        digest.update(path.read_bytes())
+    return digest.hexdigest()[:12]
 
 
 def build_task_image(task_dir: Path) -> str:
@@ -169,7 +187,16 @@ def score(image: str, task_dir: Path, workdir: Path) -> dict:
     }
 
 
-def run_once(task_dir: Path, image: str, plugin: Path | None, condition: str, run_idx: int, model: str) -> dict:
+def run_once(
+    task_dir: Path,
+    image: str,
+    plugin: Path | None,
+    condition: str,
+    run_idx: int,
+    model: str,
+    task_hash: str,
+    out_dir: Path,
+) -> dict:
     with tempfile.TemporaryDirectory(prefix=f"benchmark-{task_dir.name}-") as tmp:
         workdir = Path(tmp) / "project"
         shutil.copytree(task_dir / "project", workdir)
@@ -182,13 +209,13 @@ def run_once(task_dir: Path, image: str, plugin: Path | None, condition: str, ru
             "task": task_dir.name,
             "condition": condition,
             "run_index": run_idx,
+            "task_hash": task_hash,
             **agent_result,
             "score": score_result,
         }
 
-        reports_dir = REPO_ROOT / "reports"
-        reports_dir.mkdir(exist_ok=True)
-        out_path = reports_dir / f"{task_dir.name}-{condition}-{run_idx}-{report['run_id'][:8]}.json"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        out_path = out_dir / f"{task_dir.name}-{condition}-{run_idx}-{report['run_id'][:8]}.json"
         out_path.write_text(json.dumps(report, indent=2))
 
         usage = agent_result.get("agent", {}).get("usage", {}) or {}
@@ -216,24 +243,84 @@ def main():
     ap.add_argument("--runs", type=int, default=1)
     ap.add_argument("--model", default="haiku", help="claude CLI --model value, e.g. haiku, sonnet, opus (default: haiku)")
     ap.add_argument(
+        "--parallel", type=int, default=1,
+        help="how many runs (baseline+treatment combined) to execute concurrently "
+             "(default: 1, i.e. sequential, same as before this flag existed). Each "
+             "run is an independent docker container; a too-high value can saturate "
+             "the machine or hit the Anthropic API rate limit.",
+    )
+    ap.add_argument(
         "--skip-baseline", action="store_true",
-        help="don't re-run the baseline condition; use when reports/ already has enough "
-             "baseline-N runs for this task and you only want more treatment runs (e.g. "
-             "after a skill/hook wording change) without re-spending tokens on baseline.",
+        help="don't run the baseline condition at all, and don't touch the baseline "
+             "pool. For when you deliberately want treatment-only, no hash check. "
+             "Prefer --baseline-pool-min for the normal 'reuse baseline across "
+             "plugin iterations' workflow.",
+    )
+    ap.add_argument(
+        "--baseline-pool-min", type=int, default=None,
+        help="maintain a reusable pool of at least N baseline runs for this exact "
+             "task content (hashed) under reports/baseline-pool/<task>/<hash>/, and "
+             "only run the missing delta instead of --runs fresh baselines every "
+             "time. Re-running with the same task content and a pool already >= N "
+             "launches zero baseline runs. Editing task.md/project/tests/etc. "
+             "changes the hash and starts a fresh pool (old one kept on disk, just "
+             "unused). Default: same as --runs when --baseline-pool-min is omitted "
+             "but a plugin is given; ignored with --skip-baseline.",
     )
     args = ap.parse_args()
 
     if args.skip_baseline and args.plugin is None:
         ap.error("--skip-baseline has nothing to run without --plugin")
+    if args.skip_baseline and args.baseline_pool_min is not None:
+        ap.error("--skip-baseline and --baseline-pool-min are mutually exclusive")
 
     task_dir = args.task.resolve()
     image = build_task_image(task_dir)
+    task_hash = hash_task_dir(task_dir)
+    reports_dir = REPO_ROOT / "reports"
 
-    for run_idx in range(args.runs):
-        if not args.skip_baseline:
-            run_once(task_dir, image, None, "baseline", run_idx, args.model)
-        if args.plugin is not None:
-            run_once(task_dir, image, args.plugin, "treatment", run_idx, args.model)
+    jobs = []  # list of (condition, run_idx, plugin, out_dir)
+
+    if args.skip_baseline:
+        pass
+    elif args.baseline_pool_min is not None or args.plugin is not None:
+        pool_min = args.baseline_pool_min if args.baseline_pool_min is not None else args.runs
+        pool_dir = reports_dir / "baseline-pool" / task_dir.name / task_hash
+        existing = len(list(pool_dir.glob(f"{task_dir.name}-baseline-*.json"))) if pool_dir.exists() else 0
+        missing = max(0, pool_min - existing)
+        if missing == 0:
+            print(f"[baseline-pool] {existing}/{pool_min} already present for hash {task_hash}, reusing, launching 0 new baseline runs")
+        else:
+            print(f"[baseline-pool] {existing}/{pool_min} present for hash {task_hash}, launching {missing} more")
+        for i in range(missing):
+            jobs.append(("baseline", existing + i, None, pool_dir))
+    else:
+        for run_idx in range(args.runs):
+            jobs.append(("baseline", run_idx, None, reports_dir))
+
+    if args.plugin is not None:
+        for run_idx in range(args.runs):
+            jobs.append(("treatment", run_idx, args.plugin, reports_dir))
+
+    failures = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.parallel)) as executor:
+        futures = {
+            executor.submit(run_once, task_dir, image, plugin, condition, run_idx, args.model, task_hash, out_dir): (condition, run_idx)
+            for condition, run_idx, plugin, out_dir in jobs
+        }
+        for future in concurrent.futures.as_completed(futures):
+            condition, run_idx = futures[future]
+            try:
+                future.result()
+            except Exception as exc:
+                print(f"[{condition} #{run_idx}] FAILED with exception: {exc}", file=sys.stderr)
+                failures.append((condition, run_idx, exc))
+
+    if failures:
+        print(f"\n{len(failures)} run(s) failed to complete (harness error, not a scoring failure):", file=sys.stderr)
+        for condition, run_idx, exc in failures:
+            print(f"  - {condition} #{run_idx}: {exc}", file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":
