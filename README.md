@@ -6,6 +6,16 @@ actually improves coding-agent performance versus a plain `claude` baseline.
 A task is a prompt run against a throwaway copy of a target project. The
 agent never sees the test suite that scores it — only the prompt does.
 
+The agentic scoring approach (a real agent doing real work, scored on the
+diff it leaves behind against a hidden test suite) is inspired by the
+benchmark in [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail).
+
+Task sources:
+- `tasks/large/*` uses a private FastAPI backend (not public), itself an
+  extract of [fastapi/full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template).
+- `tasks/rename-class/` is adapted from
+  [AlexiDN/openstoreplugin](https://github.com/AlexiDN/openstoreplugin), another of my repos.
+
 ## How it works
 
 For every task, the harness runs `claude -p "<task prompt>"` twice inside a
