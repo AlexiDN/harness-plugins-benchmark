@@ -215,13 +215,23 @@ def main():
     ap.add_argument("--plugin", type=Path, default=None, help="path to plugin dir; omit for baseline-only")
     ap.add_argument("--runs", type=int, default=1)
     ap.add_argument("--model", default="haiku", help="claude CLI --model value, e.g. haiku, sonnet, opus (default: haiku)")
+    ap.add_argument(
+        "--skip-baseline", action="store_true",
+        help="don't re-run the baseline condition; use when reports/ already has enough "
+             "baseline-N runs for this task and you only want more treatment runs (e.g. "
+             "after a skill/hook wording change) without re-spending tokens on baseline.",
+    )
     args = ap.parse_args()
+
+    if args.skip_baseline and args.plugin is None:
+        ap.error("--skip-baseline has nothing to run without --plugin")
 
     task_dir = args.task.resolve()
     image = build_task_image(task_dir)
 
     for run_idx in range(args.runs):
-        run_once(task_dir, image, None, "baseline", run_idx, args.model)
+        if not args.skip_baseline:
+            run_once(task_dir, image, None, "baseline", run_idx, args.model)
         if args.plugin is not None:
             run_once(task_dir, image, args.plugin, "treatment", run_idx, args.model)
 

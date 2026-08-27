@@ -37,8 +37,13 @@ registry.
 ### Task tiers
 
 - `tasks/small/*` — one isolated bug/stub, scored as a pure library
-  (`PYTHONPATH=/project/src`, read-only mount). Fast, cheap, no plugin
-  surfaces exercised by design — these are the baseline sanity tier.
+  (`PYTHONPATH=/project/src`, read-only mount). Fast, cheap, and generally no
+  plugin surface exercised by design — these are the baseline sanity tier.
+  Exception: `tasks/small/config-loader` deliberately baits the mutable
+  default argument and overly-broad `except Exception` anti-patterns
+  `dev-python`'s `python-idioms` skill covers — a solution written without
+  the skill's rules in mind reproduces both by default (see
+  `solution/bad.py`) and fails 2 of the 5 hidden tests.
 - `tasks/large/*` — a full FastAPI backend (copy of `claude_code/backend`),
   scored end-to-end against a real Postgres (`tests/.needs_full_project`
   marker, writable mount). Tests a new-feature request in a real codebase.
@@ -69,7 +74,22 @@ python harness/run.py \
   --plugin <path-to-plugin> \
   --runs 5 \
   --model sonnet   # default: haiku
+
+# already have enough baseline-N reports for this task (e.g. from a prior
+# run) and only want more treatment runs -- after a skill/hook wording
+# change, say -- without re-spending tokens on the unchanged baseline:
+python harness/run.py \
+  --task tasks/refactor/rename-with-tests \
+  --plugin <path-to-plugin> \
+  --runs 5 \
+  --skip-baseline
 ```
+
+`--skip-baseline` requires `--plugin` (there'd be nothing to run otherwise)
+and just omits the baseline half of each iteration — it does not delete or
+touch existing `reports/<task>-baseline-*.json` files, and `report.py`
+still folds those into the comparison table since it aggregates by
+filename glob, not by when a report was produced.
 
 Auth: either set `ANTHROPIC_API_KEY` (or `ANTHROPIC_AUTH_TOKEN` +
 `ANTHROPIC_BASE_URL`) in the environment, or run `claude login` on the host
