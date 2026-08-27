@@ -3,12 +3,12 @@
 Run against a project checkout with PYTHONPATH pointing at its src/, e.g.:
     PYTHONPATH=project/src pytest tasks/refactor/rename-with-tests/tests
 
-Targets the documented limitation of the plugin's test-impact.sh hook: it
-only greps test_*.py/*_test.py after a rope rename. Two call sites live
-outside that convention (helpers.py, conftest.py) and are invisible to the
-hook's hint -- an agent that leans on the hint alone (instead of checking
-call sites more broadly) will leave them broken. test_core.py is the
-positive control: a real test_*.py file the hook SHOULD catch.
+Targets a common limitation of test-impact-hint hooks: grepping only
+test_*.py/*_test.py after a rename. Two call sites live outside that
+convention (helpers.py, conftest.py) and are invisible to such a hook's
+hint -- an agent that leans on the hint alone (instead of checking call
+sites more broadly) will leave them broken. test_core.py is the positive
+control: a real test_*.py file the hook SHOULD catch.
 """
 import importlib
 

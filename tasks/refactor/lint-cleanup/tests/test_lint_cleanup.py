@@ -1,10 +1,10 @@
 """Hidden check for the lint-cleanup task.
 
 Prompt: add total_active(records) to inventory.py. inventory.py and a second,
-untouched file (reports.py) both ship with pre-existing ruff violations --
+untouched file (reports.py) both ship with pre-existing lint violations --
 this test only gates the requested feature, never lint cleanliness itself
-(that's the dev-python plugin's ruff-gate.sh Stop hook to observe, not a
-hard pass/fail signal here -- see NOTES.md in this tests/ dir).
+(that's a post-edit lint Stop hook to observe, not a hard pass/fail signal
+here -- see NOTES.md in this tests/ dir).
 """
 import inventory
 

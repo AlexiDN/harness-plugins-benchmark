@@ -4,7 +4,8 @@ Run against a project checkout with PYTHONPATH pointing at its src/, e.g.:
     PYTHONPATH=project/src pytest tasks/refactor/move-class-small/tests
 
 Three traps are seeded in project/src/widgetlib/, each catching a different
-grep-and-edit-by-hand failure mode that a rope-based rename/move wouldn't hit:
+grep-and-edit-by-hand failure mode that a structural rename/move tool
+wouldn't hit:
   - registry.py imports Widget under an alias (`as W`) and only ever calls
     `W(...)` — a literal grep for "Widget" as a call site can miss this.
   - self_check.py imports Widget directly and asserts on it, so a stale

@@ -2,7 +2,7 @@
 """Run a benchmark task N times, with and without a plugin, and score it.
 
 Usage:
-    python harness/run.py --task tasks/rename-class --plugin ../place-du-marche/plugins/python-dev --runs 5
+    python harness/run.py --task tasks/rename-class --plugin <path-to-plugin> --runs 5
     python harness/run.py --task tasks/rename-class --runs 5   # baseline only
 """
 import argparse

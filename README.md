@@ -42,14 +42,15 @@ registry.
 - `tasks/large/*` — a full FastAPI backend (copy of `claude_code/backend`),
   scored end-to-end against a real Postgres (`tests/.needs_full_project`
   marker, writable mount). Tests a new-feature request in a real codebase.
-- `tasks/refactor/*` — purpose-built to exercise the `dev-python` plugin's
-  three surfaces (rope MCP refactor tools, the `ruff-gate.sh` Stop hook, the
-  `test-impact.sh` PostToolUse hook), each task with a deliberate trap (an
-  aliased import, a string-based reference `rope` can't see, a file outside
-  the `test_*.py`/`*_test.py` convention the hook greps) so a hand-edit that
-  misses the trap is scored as a failure. `move-class-small`/`-large` target
-  the MCP tools, `lint-cleanup` targets the ruff hook, `rename-with-tests`
-  targets the test-impact hook.
+- `tasks/refactor/*` — purpose-built to exercise plugin surfaces commonly
+  found in refactor-assistance plugins (a structural rename/move MCP tool, a
+  post-edit lint Stop hook, a test-impact-hint PostToolUse hook), each task
+  with a deliberate trap (an aliased import, a string-based reference a
+  structural tool can't see, a file outside the naming convention a
+  grep-based hook scans) so a hand-edit that misses the trap is scored as a
+  failure. `move-class-small`/`-large` target a structural refactor tool,
+  `lint-cleanup` targets a lint hook, `rename-with-tests` targets a
+  test-impact hook.
 - `tasks/rename-class/` — the original single task used to stand up the
   pipeline; superseded by `tasks/small`/`tasks/refactor` but left in place.
 
@@ -65,7 +66,7 @@ python harness/run.py --task tasks/small/safe-path --runs 5
 # baseline + treatment with a plugin, non-default model
 python harness/run.py \
   --task tasks/refactor/rename-with-tests \
-  --plugin ../place-du-marche/plugins/dev-python \
+  --plugin <path-to-plugin> \
   --runs 5 \
   --model sonnet   # default: haiku
 ```
@@ -79,14 +80,13 @@ Each run writes one JSON file to `reports/<task>-<condition>-<run>-<id>.json`
 and prints a one-line summary, e.g.:
 
 ```
-[treatment #0] passed=True tokens_in=85 tokens_out=2182 cache_read=210939 $0.048 skill_used=True mcp_calls=['mcp__plugin_dev-python_rope-refactor__rename_symbol'] -> reports/rename-with-tests-treatment-0-1db7fe8d.json
+[treatment #0] passed=True tokens_in=85 tokens_out=2182 cache_read=210939 $0.048 skill_used=True mcp_calls=['mcp__plugin_<name>_<server>__<tool>'] -> reports/rename-with-tests-treatment-0-1db7fe8d.json
 ```
 
 - `skill_used` — whether the agent called the `Skill` tool at all.
 - `mcp_calls` — the plugin's MCP tools it actually invoked, in order (empty
-  list ≠ the plugin did nothing: a Stop/PostToolUse hook like `ruff-gate.sh`
-  or `test-impact.sh` acts without ever showing up here — check `passed` and
-  the aggregate report for those).
+  list ≠ the plugin did nothing: a Stop/PostToolUse hook acts without ever
+  showing up here — check `passed` and the aggregate report for those).
 
 ## Reading a report
 
@@ -120,22 +120,23 @@ old runs folded into the average.
   hand-edits correctly without ever reaching for the plugin — a
   `skill_used=0%` / `mcp_used=0%` row with equal pass rates on a small task
   is an expected, valid result, not a harness bug.
-- Skill/MCP invocation depends heavily on how imperative the `SKILL.md` is.
-  An early version of `rope-refactor/SKILL.md` phrased tool use as "default
-  to" rather than a hard rule, and on `move-class-large` the MCP tool was
-  called in only 1 of 4 treatment runs. Rewriting it as an explicit "call
-  this tool, don't hand-edit, even if it looks faster" rule (plus an
-  ordering rule for multi-symbol moves) brought MCP usage to 5/5 and pass
-  rate to 80% (vs baseline 40%) over 5 fresh runs. Use `--runs` ≥ 3-5 before
-  trusting a rate; a single run proves nothing either way, and skill wording
-  changes are worth re-validating with a real run, not just re-reading the
-  prose.
-- rope can silently miss a reference it doesn't recognize — e.g. an aliased
-  import (`from x.models import Foo as F`) keeps working under the old
-  module path/name after a move/rename, and `changed_files` won't mention
-  the file at all. `move-class-small`'s deliberate alias trap dropped
-  treatment pass rate to 40% (vs baseline 100%) until the skill was given an
-  explicit "grep the old name project-wide afterward" step, which brought it
-  to 80%. The residual 20% is the agent claiming to have verified without
-  actually running the grep — an instruction-following limit of the model
-  (Haiku here), not a gap in the skill's content.
+- Skill/MCP invocation depends heavily on how imperative the plugin's
+  `SKILL.md` is. A skill that phrases tool use as "default to" rather than a
+  hard rule sees much lower MCP usage on multi-symbol moves (observed as low
+  as 1 of 4 treatment runs) than one that states an explicit "call this
+  tool, don't hand-edit, even if it looks faster" rule (plus an ordering
+  rule for multi-symbol moves), which brought MCP usage to 5/5 and pass rate
+  up by 40 points over 5 fresh runs in one comparison. Use `--runs` ≥ 3-5
+  before trusting a rate; a single run proves nothing either way, and skill
+  wording changes are worth re-validating with a real run, not just
+  re-reading the prose.
+- A structural refactor tool can silently miss a reference it doesn't
+  recognize — e.g. an aliased import (`from x.models import Foo as F`)
+  keeps working under the old module path/name after a move/rename, and
+  `changed_files` won't mention the file at all. `move-class-small`'s
+  deliberate alias trap dropped treatment pass rate well below baseline
+  until the skill was given an explicit "grep the old name project-wide
+  afterward" step, which recovered most of the gap. A residual failure rate
+  where the agent claims to have verified without actually running the grep
+  reflects an instruction-following limit of the model, not a gap in the
+  skill's content.

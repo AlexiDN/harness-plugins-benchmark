@@ -116,10 +116,10 @@ def test_migration_history_untouched():
 
 def test_string_based_reference_still_resolves(client, settings, auth_headers):
     """tests/utils/item.py has a mock.patch("app.models.Item.model_validate") --
-    a string-based module path that a structural refactor tool (rope included, per
-    its own documented limitation) cannot see or update automatically. If Item moved
-    out of app.models, this patch target must have been fixed by hand; otherwise
-    mock.patch raises AttributeError/ModuleNotFoundError immediately.
+    a string-based module path that a structural refactor tool cannot see or
+    update automatically. If Item moved out of app.models, this patch target
+    must have been fixed by hand; otherwise mock.patch raises
+    AttributeError/ModuleNotFoundError immediately.
     """
     import sys
 
