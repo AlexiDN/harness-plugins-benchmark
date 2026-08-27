@@ -1,7 +1,6 @@
 # FastAPI Project - Backend
 
 > Target project for the Claude Code plugin benchmark
-> ([ai/claude-code/benchmark](https://gitlab.autonhomeserver.com/ai/claude-code/benchmark)).
 > Imported (`backend/` only) from
 > [fastapi/full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template)
 > at commit `8063fe54f17d19f01720e055103af9cad3d8f55d`.

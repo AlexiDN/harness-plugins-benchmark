@@ -1,7 +1,5 @@
 # OpenStorPlugin
 
-[![pipeline status](https://gitlab.autonhomeserver.com/open/python/libs/openstoreplugin/badges/main/pipeline.svg)](https://gitlab.autonhomeserver.com/open/python/libs/openstoreplugin/-/commits/main)
-[![coverage report](https://gitlab.autonhomeserver.com/open/python/libs/openstoreplugin/badges/main/coverage.svg)](https://gitlab.autonhomeserver.com/open/python/libs/openstoreplugin/-/commits/main)
 [![codecov](https://codecov.io/gh/AlexiDN/openstoreplugin/branch/main/graph/badge.svg)](https://codecov.io/gh/AlexiDN/openstoreplugin)
 
 ## Features
