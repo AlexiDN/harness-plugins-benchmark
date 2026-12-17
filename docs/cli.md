@@ -1,6 +1,6 @@
 # CLI
 
-```
+```bash
 sudo ./bench docker up           # dedicated docker daemon on a size-capped volume (see below)
 ./bench calibrate --n 40 --kind feature --runs 3 --target 20 [options]
 ./bench baseline --runs 15       # fresh, unbiased baselines on every calibrated task (run after calibrate)
@@ -33,9 +33,10 @@ file (default 90G, `~/bench-docker.img`) loop-mounted on `/srv/bench-docker`. Ta
 (~3.5 GB per task in flight) stay there and never touch `/var/lib/docker`. The host's own docker is not affected.
 Override with `BENCH_DOCKER_DIR`, `BENCH_DOCKER_IMG`, `BENCH_DOCKER_SIZE`. `sudo ./bench docker down` stops and unmounts.
 
-## Warning: images are heavy
+## Disk usage
 
-A task image holds the whole repository, not just the task: about 3.5 GB, sometimes 8 GB. Images are not shared between tasks.
+!!! warning "Task images are heavy"
+    A task image holds the whole repository, not just the task: about 3.5 GB, sometimes 8 GB. Images are not shared between tasks.
 
 Rough estimate (not measured, check with `df` on a first run), `bench run` with `--tasks-parallel 3` and image cleanup (the default):
 
@@ -45,4 +46,5 @@ Rough estimate (not measured, check with `df` on a first run), `bench run` with 
 | 10 tasks without cleanup | ~35-80 GB |
 | calibration (hundreds of tasks) | hundreds of GB if not cleaned |
 
-If `/var/lib/docker` does not have that much free space, use the second dockerd: `sudo ./bench docker up` (see above). Do it for any calibration.
+!!! tip
+    If `/var/lib/docker` does not have that much free space, use the second dockerd: `sudo ./bench docker up` (see above). Do it for any calibration.

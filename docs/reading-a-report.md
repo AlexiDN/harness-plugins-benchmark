@@ -1,7 +1,8 @@
 # Reading a report
 
 ```bash
-python harness/report.py --task rename-with-tests
+./bench report --task rename-with-tests
+# or: python harness/report.py --task rename-with-tests
 ```
 
 Prints a Markdown table, one row per condition, averaged across every
@@ -27,7 +28,8 @@ old runs folded into the average.
 
 ## Which columns to read for which claim
 
-A plugin claim is only credible if the other columns do not degrade. Always read the whole row.
+!!! tip "Always read the whole row"
+    A plugin claim is only credible if the other columns do not degrade.
 
 | Plugin claims | Look at | Also check it did not hurt |
 |---|---|---|

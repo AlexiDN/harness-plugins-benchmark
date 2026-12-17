@@ -16,11 +16,10 @@ The result is committed in `calibration/<source>.<model>.json` (`keep` = task id
 the task content itself comes from SWE-rebench (public), only the ids are
 stored here.
 
-**A calibration is only valid for the model it was run with.** The committed
-one was run with **Haiku 5.5** (the cheapest model) and is the `swe-rebench.claude-haiku-5-5.json` file (one file per model);
-`./bench run --model X` only reads the file of X and stops if it is missing. For any other model,
-recalibrate first: a stronger model turns "sometimes" tasks into
-"always" tasks. Don't reuse `keep` across models.
+!!! important "A calibration is only valid for the model it was run with"
+    The committed one was run with **Haiku 5.5** (the cheapest model): `swe-rebench.claude-haiku-5-5.json`, one file per model.
+    `./bench run --model X` only reads the file of X and stops if it is missing. For any other model, recalibrate first:
+    a stronger model turns "sometimes" tasks into "always" tasks. Don't reuse `keep` across models.
 
 Reports are not stored in this repo (it is only the tool); they live in a
 separate reports repo.
