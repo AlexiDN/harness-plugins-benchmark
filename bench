@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+"""bench run ...        benchmark a plugin on calibrated tasks (= harness/bench.py --calibrated)
+bench baseline ...   fresh baseline runs (default 15) on the calibrated tasks, no plugin
+bench calibrate ...  measure the baseline and write calibration/<source>.json
+bench report ...     aggregate reports (harness/report.py)
+bench docker up|down dedicated docker daemon on a size-capped volume (needs sudo)
+Every option after the subcommand goes to the underlying script: bench calibrate --help"""
+import os
+import sys
+from pathlib import Path
+
+H = Path(__file__).resolve().parent / "harness"
+cmd, rest = (sys.argv[1], sys.argv[2:]) if len(sys.argv) > 1 else ("", [])
+table = {
+    "run": ["bench.py", "--calibrated", "--pool-tag", "fresh", "--cleanup-images"],
+    "baseline": ["bench.py", "--calibrated", "--pool-tag", "fresh", "--cleanup-images", "--baseline-pool-min", "15", "--n", "100000"],
+    "calibrate": ["calibrate.py"],
+    "report": ["report.py"],
+    "docker": ["docker-bench.sh"],
+}
+if cmd not in table:
+    sys.exit(__doc__)
+script, *pre = table[cmd]
+exe = [str(H / script)] if script.endswith(".sh") else [sys.executable, str(H / script)]
+os.execv(exe[0], exe + pre + rest)
