@@ -43,5 +43,5 @@ every metric next to the others so a gain in one cannot hide a loss in another.
 
 ## Open questions
 
-- SWE-rebench contamination: a `contaminated` calibration file exists; define how tasks get flagged and dropped.
-- Which metrics matter for which plugin claims (item 5).
+None for now.
+
