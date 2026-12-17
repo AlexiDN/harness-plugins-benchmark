@@ -11,23 +11,23 @@ then the treatment. Options go through to `harness/bench.py`, see [CLI](../refer
 
 ## On a single task
 
-`harness/run.py` runs one task directory, which is how the hand-made tasks are used:
+`harness/run.py` runs one task directory, for tasks kept in your own repo:
 
 ```bash
 # baseline only
-python harness/run.py --task tasks/small/safe-path --runs 5
+python harness/run.py --task <path-to-task> --runs 5
 
 # baseline + treatment
-python harness/run.py --task tasks/refactor/rename-with-tests --plugin ~/my-plugin --runs 5
+python harness/run.py --task <path-to-task> --plugin ~/my-plugin --runs 5
 
 # conditions in parallel (default 1)
-python harness/run.py --task tasks/refactor/rename-with-tests --plugin ~/my-plugin --runs 5 --parallel 5
+python harness/run.py --task <path-to-task> --plugin ~/my-plugin --runs 5 --parallel 5
 
 # reuse a baseline pool of at least 10 runs, run only the missing ones
-python harness/run.py --task tasks/refactor/rename-with-tests --plugin ~/my-plugin --runs 5 --baseline-pool-min 10
+python harness/run.py --task <path-to-task> --plugin ~/my-plugin --runs 5 --baseline-pool-min 10
 
 # treatment only
-python harness/run.py --task tasks/refactor/rename-with-tests --plugin ~/my-plugin --runs 5 --skip-baseline
+python harness/run.py --task <path-to-task> --plugin ~/my-plugin --runs 5 --skip-baseline
 ```
 
 ??? info "Baseline pool details"

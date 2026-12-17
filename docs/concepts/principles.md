@@ -6,8 +6,8 @@ Decisions made on purpose. Each one answers a failure mode seen or feared.
 
 -   **Public, reproducible tasks only**
 
-    Official benchmark tasks (SWE-rebench, meant to stay out of training data) plus small hand-made tasks. No private repos:
-    anyone must be able to rerun a result.
+    Tasks come from official public benchmarks, ideally ones kept out of training data (SWE-rebench today). They stay
+    in their own repos and datasets, not here. No private repos: anyone must be able to rerun a result.
 
 -   **Hidden tests are the score**
 

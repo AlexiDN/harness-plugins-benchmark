@@ -1,24 +1,18 @@
 # Adding a task
 
-A hand-made task is a small project with a failing behaviour, a prompt, and tests the agent never sees.
+Tasks do not live in this repo. Two ways to bring one:
 
-1. **Create the directory** `tasks/<tier>/<task-id>/` (see [Task format](../reference/tasks.md)).
-2. **`project/`**: the starting state, with the bug or the missing feature.
-3. **`task.md`**: the prompt. This is all the agent sees. Write a clear one.
-4. **`tests/`**: hidden tests that pass only when the task is really done.
-5. **`Dockerfile`**: `FROM benchmark-base:latest`, install test dependencies, `COPY project/ /project/`.
-6. **`solution/`** (optional): a good and a bad diff, to prove the tests tell them apart.
-7. **A trap** (recommended for plugin-surface tasks): something a quick hand-edit gets wrong, so the task discriminates.
+- **From an official benchmark:** add a *source* (see `harness/swe.py` for SWE-rebench): a loader that turns dataset rows
+  into task directories. Prefer public benchmarks kept out of training data, in any language.
+- **From your own repo:** keep the task in a directory following the [task format](../reference/tasks.md) and run it with
+  `--task <path>`.
 
 ## Check it
 
 ```bash
-python harness/run.py --task tasks/<tier>/<task-id> --runs 3
+python harness/run.py --task <path-to-task> --runs 3
 ```
 
-A good task is solved sometimes, not always and not never: run the baseline a few times and look at the pass rate.
-If it is always 0% or 100%, make it easier or harder.
-
-## Optional: tool expectations
+A good task is solved *sometimes*, not always and not never: see [Calibration](../guide/calibration.md).
 
 `task.json` can list `expected_tools` and `forbidden_tools` (name prefixes). The report shows how often each group was called.

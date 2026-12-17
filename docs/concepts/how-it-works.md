@@ -39,6 +39,5 @@ harness/
   proxy.py          allowlist proxy
   docker-bench.sh   dedicated docker daemon
 calibration/        one file per source and model (committed)
-tasks/              hand-made tasks
 reports/            run outputs (git-ignored, or another repo)
 ```

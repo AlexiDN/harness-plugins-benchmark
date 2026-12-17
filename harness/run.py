@@ -2,10 +2,10 @@
 """Run a benchmark task N times, with and without a plugin, and score it.
 
 Usage:
-    python harness/run.py --task tasks/rename-class --plugin <path-to-plugin> --runs 5
-    python harness/run.py --task tasks/rename-class --runs 5   # baseline only
-    python harness/run.py --task tasks/rename-class --plugin <path> --runs 5 --parallel 5
-    python harness/run.py --task tasks/rename-class --plugin <path> --runs 5 --baseline-pool-min 10
+    python harness/run.py --task path/to/task --plugin <path-to-plugin> --runs 5
+    python harness/run.py --task path/to/task --runs 5   # baseline only
+    python harness/run.py --task path/to/task --plugin <path> --runs 5 --parallel 5
+    python harness/run.py --task path/to/task --plugin <path> --runs 5 --baseline-pool-min 10
 """
 import argparse
 import atexit

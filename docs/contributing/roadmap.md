@@ -22,7 +22,7 @@ What we do next, in priority order, and what we decided **not** to do.
 ## Later
 
 - <span class="status later">later</span> **Other harnesses.** Isolate what is Claude Code specific (`claude -p`, `--plugin-dir`, stream-json) behind a small interface.
-- <span class="status later">later</span> **More sources.** Other languages, FEA-Bench.
+- <span class="status later">later</span> **More sources.** Other languages, FEA-Bench. Prefer official benchmarks kept out of training data.
 
 ## Not planned
 

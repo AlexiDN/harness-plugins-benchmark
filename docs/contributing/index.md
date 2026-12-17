@@ -18,7 +18,7 @@ The harness is plain Python, standard library only.
 
 -   **Add a task**
 
-    A small hand-made task for a plugin surface. [How](adding-a-task.md).
+    Tasks live in their own repo or dataset, not here. [How](adding-a-task.md).
 
 -   **Add a source**
 
