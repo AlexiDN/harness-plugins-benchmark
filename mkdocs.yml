@@ -1,0 +1,19 @@
+site_name: benchmark
+site_url: https://alexidn.github.io/benchmark/
+repo_url: https://github.com/AlexiDN/benchmark
+theme:
+  name: material
+  features: [navigation.sections, content.code.copy, search.highlight]
+  palette:
+    - scheme: default
+      toggle: {icon: material/weather-night, name: Dark mode}
+    - scheme: slate
+      toggle: {icon: material/weather-sunny, name: Light mode}
+nav:
+  - Home: index.md
+  - Usage: usage.md
+  - CLI: cli.md
+  - Calibration: calibration.md
+  - Reading a report: reading-a-report.md
+  - Notes from real runs: notes.md
+  - Plan: plan.md
