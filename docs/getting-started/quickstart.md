@@ -1,27 +1,46 @@
 # Quickstart
 
-Benchmark a plugin on the committed Haiku 5.5 calibration. Three commands after the [install](install.md).
+Start with a small trial to check that everything works, then run a real benchmark.
+You need the [install](install.md) done and a plugin in a local folder, here `~/my-plugin`.
+
+## 1. Run a small trial
 
 ```bash
-./bench baseline --n 10          # 1. fresh baseline runs for 10 calibrated tasks (15 runs each)
-./bench run --plugin ~/my-plugin --n 10 --runs 15   # 2. the same tasks, with the plugin
-./bench report --task <task-id>  # 3. read the result
+./bench run --plugin ~/my-plugin --n 2 --runs 3 --prompt clear
 ```
 
-!!! note "`run` tops up baselines by itself"
-    `./bench run --plugin` counts the fresh baselines of each drawn task, runs only the missing ones, then runs the
-    treatment. Step 1 is optional: it only pre-warms the pool.
+This takes 2 tasks and tries each one 3 times without the plugin and 3 times with it: **12 runs** at most.
 
-!!! warning "Costs real tokens and disk"
-    10 tasks x 15 runs x 2 conditions is 300 agent runs, and each task image is 3.5 GB or more.
-    Start with `--n 2 --runs 3` to check that everything works.
+- `--n`: how many tasks.
+- `--runs`: how many attempts per task, without and with the plugin.
+- `--prompt clear`: use the original task description only. By default, each task is also run with a deliberately vague
+  version, which doubles the number of runs.
+
+!!! warning "Every run costs real tokens and disk"
+    Each task downloads an image of 3.5 GB or more, removed once the task is done.
+    See [Docker and disk](../guide/docker.md).
+
+## 2. Read the result
+
+The trial prints the id of each task on a line starting with `[sample]`. Use it **in lower case**:
+
+```bash
+./bench report --task <task-id>
+```
+
+Compare the **baseline** row (without the plugin) with the **treatment** row (with it). Three attempts are enough to
+check the setup, not to judge a plugin. [Reading a report](../guide/reports.md) explains each column.
+
+## 3. Run a real benchmark
+
+```bash
+./bench run --plugin ~/my-plugin --n 10 --runs 15 --prompt clear
+```
+
+10 tasks x 15 runs x 2 (without and with the plugin) is up to **300 runs**. Runs without the plugin are kept and
+reused, so testing a second plugin on the same tasks costs about half.
 
 ## Using another model
 
-A calibration only holds for the model it was run with. For a new model, calibrate first:
-
-```bash
-./bench calibrate --model claude-sonnet-5-5 --n 40 --kind feature --runs 3 --target 20
-```
-
-Details in [Calibration](../guide/calibration.md).
+The tasks above were selected for **Claude Haiku 5.5**. Another model needs its own selection first, which is a long and
+costly step: see [Calibration](../guide/calibration.md).

@@ -1,8 +1,14 @@
 # The workflow
 
-<div class="diagram-scroll">
---8<-- "docs/assets/pipeline.svg"
-</div>
+The [quickstart](../getting-started/quickstart.md) only needs `run` and `report`. This page shows all four steps,
+including the two that prepare the comparison.
+
+<ol class="steps">
+<li><strong>calibrate</strong><span>Find tasks the model solves sometimes. Already done for Haiku 5.5.</span></li>
+<li><strong>baseline</strong><span>Run them without the plugin. Optional: <code>run</code> does it if needed.</span></li>
+<li><strong>run</strong><span>Run the same tasks with the plugin.</span></li>
+<li><strong>report</strong><span>Compare every metric.</span></li>
+</ol>
 
 | Step | Command | What it does | Cost |
 |---|---|---|---|

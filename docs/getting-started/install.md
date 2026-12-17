@@ -5,7 +5,7 @@
 - Linux with **Docker**. Every run is a container.
 - **Python 3.11+**. The harness uses the standard library only.
 - The **Claude Code** CLI logged in on the host, or an API key.
-- Disk: tasks images are heavy, see [Docker and disk](../guide/docker.md).
+- Disk: task images are heavy, see [Docker and disk](../guide/docker.md).
 
 ## Get the tool
 

@@ -8,68 +8,75 @@ hide:
 
 <p class="eyebrow">Harness Plugins Benchmark</p>
 
-# Does your harness plugin actually help?
+# Does your Claude Code plugin actually help?
 
-Run the same task with and without a plugin, score it with tests the agent never sees,
-and read **every metric side by side**: a token saving can't hide a quality loss. Supports Claude Code today, other harnesses later.
+Plugins promise better code, lower cost or faster answers. This tool checks: it gives Claude Code the same coding
+tasks **with and without** your plugin, and compares the results.
 
-[Quickstart](getting-started/quickstart.md){ .md-button .md-button--primary }
-[How it works](concepts/how-it-works.md){ .md-button }
+[See how it works](concepts/how-it-works.md){ .md-button .md-button--primary }
+[Try it](getting-started/quickstart.md){ .md-button }
 
 </div>
 
-<div class="diagram-scroll">
---8<-- "docs/assets/pipeline.svg"
-</div>
+<ol class="steps">
+<li><strong>Same task, two ways</strong><span>Claude Code works on it several times without the plugin, then several times with it.</span></li>
+<li><strong>Check the code</strong><span>Automated tests, which Claude never sees, say whether each attempt works.</span></li>
+<li><strong>Compare</strong><span>Success, cost and speed, side by side.</span></li>
+</ol>
+
+## What you get
+
+| | attempts | success rate | average time | average cost |
+|---|---|---|---|---|
+| without plugin | 15 | 40% | 127s | $0.215 |
+| with plugin | 15 | 60% | 113s | $0.180 |
+| **difference** | | **+20 points** | **-11%** | **-16%** |
+
+**How to read it:** with the plugin, Claude solved this task in 60% of its attempts instead of 40%, and each attempt
+cost 16% less. One task is only a hint: look for the same trend across several tasks.
+
+*Illustrative numbers, not a real plugin.*
+
+## Why trust the result
 
 <div class="grid cards" markdown>
 
--   **Hidden tests**
+-   **The tests stay hidden**
 
-    The agent only sees a prompt. A real agent works in a container and is scored on the diff it leaves behind.
+    Claude only gets the request, as it would from you. It cannot write code just to please the tests.
 
--   **Calibrated per model**
+-   **Every attempt counts**
 
-    Only tasks the baseline sometimes solves can show an effect. Calibrated once per model, then reused.
+    Claude does not succeed every time, so each task is repeated. No attempt is thrown away.
 
--   **Unbiased baselines**
+-   **Nothing is hidden in a single score**
 
-    Baselines are re-run after task selection, so the comparison isn't flattered by the selection itself.
+    You see success, cost and time together, so a saving cannot hide a drop in quality.
 
--   **Every metric, always**
+-   **Anyone can rerun it**
 
-    Pass rate, tokens, cost, latency, turns, cache read/write, and a delta row. Nothing is folded into one score.
+    The tasks come from a public collection of real issues in open-source projects.
 
 </div>
 
-## What a report looks like
-
-| condition | runs | pass rate | avg duration | avg cost | avg turns |
-|---|---|---|---|---|---|
-| baseline | 15 | 40% | 127.1s | $0.215 | 37.7 |
-| treatment | 15 | 60% | 113.0s | $0.180 | 31.7 |
-| **delta vs baseline** | | **+20 pts** | -11% | -16% | -16% |
-
-*Illustrative numbers.* The full column list is in [Reading a report](guide/reports.md).
-
-## Find your way
+## Where to go next
 
 <div class="grid cards" markdown>
 
--   :material-rocket-launch: **Getting started**
+-   :material-lightbulb-on-outline: **I want to understand**
 
-    [Install](getting-started/install.md) the prerequisites, then follow the [quickstart](getting-started/quickstart.md).
+    [How it works](concepts/how-it-works.md) follows one task from start to finish, without any command.
 
--   :material-book-open-variant: **How to use**
+-   :material-rocket-launch: **I want to test my plugin**
 
-    [The workflow](guide/workflow.md), [calibration](guide/calibration.md), [running a plugin](guide/running.md), [reading a report](guide/reports.md).
+    [Install](getting-started/install.md), then run a small trial with the [quickstart](getting-started/quickstart.md).
 
--   :material-cog: **Reference and concepts**
+-   :material-cog: **I want the details**
 
-    The [CLI](reference/cli.md), the [task format](reference/tasks.md), and [how it works](concepts/how-it-works.md).
+    [The full workflow](guide/workflow.md), the [architecture](concepts/architecture.md) and the [CLI](reference/cli.md).
 
--   :material-source-pull: **Collaborate**
+-   :material-source-pull: **I want to help**
 
-    [Contribute](contributing/index.md), [add a task](contributing/adding-a-task.md), see the [roadmap](contributing/roadmap.md).
+    [Contribute](contributing/index.md) or see the [roadmap](contributing/roadmap.md).
 
 </div>

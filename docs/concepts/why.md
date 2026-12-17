@@ -13,7 +13,7 @@ scope, not a ranking.
 
 - Tools that change the *quality* of the code (skills, hooks, docs-style MCPs). Tools that only ease a developer's life (`gh`, `glab`, Playwright) are out of scope.
 - Hidden tests, a clear and a deliberately vague prompt for the same task, no network except the Anthropic API.
-- Tasks reused from [SWE-rebench](https://huggingface.co/papers/2505.20411) and [FEA-Bench](https://github.com/microsoft/fea-bench), sampled at random and filtered to the plugin's language, so the harness stays language-agnostic.
+- Tasks reused from [SWE-rebench](https://huggingface.co/papers/2505.20411), sampled at random. They are in Python for now; other languages and [FEA-Bench](https://github.com/microsoft/fea-bench) are on the [roadmap](../contributing/roadmap.md).
 
 The agentic scoring approach (a real agent, scored on the diff it leaves against a hidden test suite) is inspired by the
 benchmark in [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail).

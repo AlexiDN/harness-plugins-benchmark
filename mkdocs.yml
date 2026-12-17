@@ -61,6 +61,7 @@ nav:
       - Task format: reference/tasks.md
   - Concepts:
       - How it works: concepts/how-it-works.md
+      - Architecture: concepts/architecture.md
       - Design principles: concepts/principles.md
       - Why this benchmark: concepts/why.md
   - Collaborate:

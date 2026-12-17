@@ -2,7 +2,7 @@
 <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="d-arrow"/></marker></defs>
 <g class="d-step"><rect x="10" y="20" width="200" height="290" rx="12"/><text class="d-title" x="30" y="50">harness (host)</text>
 <text class="d-sub" x="30" y="84">bench / run.py</text><text class="d-sub" x="30" y="110">reads task + calibration</text><text class="d-sub" x="30" y="136">starts containers</text><text class="d-sub" x="30" y="162">collects stream-json</text><text class="d-sub" x="30" y="188">applies hidden tests</text><text class="d-sub" x="30" y="214">writes reports/*.json</text></g>
-<g class="d-step d-hot"><rect x="270" y="20" width="300" height="190" rx="12"/><text class="d-title" x="290" y="50">container, one per run</text>
+<g class="d-step"><rect x="270" y="20" width="300" height="190" rx="12"/><text class="d-title" x="290" y="50">container, one per run</text>
 <text class="d-sub" x="290" y="84">claude -p "&lt;task prompt&gt;"</text><text class="d-sub" x="290" y="110">baseline: no plugin</text><text class="d-sub" x="290" y="136">treatment: --plugin-dir</text><text class="d-sub" x="290" y="170">repo at the task's base commit</text><text class="d-sub" x="290" y="194">tests are not mounted</text></g>
 <g class="d-step"><rect x="270" y="240" width="300" height="70" rx="12"/><text class="d-title" x="290" y="268">pristine container</text><text class="d-sub" x="290" y="292">agent's patch + hidden tests, pass/fail</text></g>
 <g class="d-step"><rect x="630" y="20" width="240" height="70" rx="12"/><text class="d-title" x="650" y="48">allowlist proxy</text><text class="d-sub" x="650" y="72">internal network, no NAT</text></g>

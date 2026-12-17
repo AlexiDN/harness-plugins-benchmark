@@ -1,43 +1,54 @@
 # How it works
 
-!!! note "Claude Code only, for now"
-    This page describes the Claude Code integration. The goal is to support other coding-agent harnesses; see the [roadmap](../contributing/roadmap.md).
+This page follows one task from start to finish. No command to type, no setup needed.
 
-For every task the benchmark runs `claude -p "<task prompt>"` inside a fresh Docker container built from the task's
-project state, once with no plugin (**baseline**) and once with `--plugin-dir <plugin>` (**treatment**). Each run
-records pass/fail, tokens, cost, duration, and every tool the agent called. Repeat N times, aggregate, compare.
+A **plugin** adds something to Claude Code: instructions, tools, or automatic actions. To know whether it helps, we
+compare Claude Code with the plugin to Claude Code without it, on the same work.
 
-<div class="diagram-scroll">
---8<-- "docs/assets/architecture.svg"
-</div>
+## 1. Pick a task
 
-## What a run captures
+A task is a real project plus a request. An invented example:
 
-- **Score**: the hidden tests, applied to the agent's patch in a pristine container.
-- **Usage**: input/output tokens, cache read and write, cost, number of turns.
-- **Latency**: wall-clock duration of the agent run.
-- **Tool calls**: parsed from `--output-format stream-json`, which tells "the plugin was available" apart from
-  "the agent called it", including `Skill` and `mcp__*` tools.
+> The date library crashes on 29 February. Please fix it.
 
-## Isolation
+Claude gets the project and this request. It does not get the tests that will check its work.
 
-- One container per run, so runs cannot influence each other.
-- The container sits on an internal Docker network. The only way out is an allowlist proxy that reaches the Anthropic API and nothing else.
-- The agent never sees the tests: they are mounted only in the scoring container.
-- A dedicated Docker daemon keeps the images off the host's Docker (see [Docker and disk](../guide/docker.md)).
+Not every task is useful. If Claude always succeeds without the plugin, there is nothing left to improve. If it never
+succeeds, there is usually nothing to compare. So we use tasks that Claude solves **sometimes**. Finding them is called
+**calibration**, and it is already done for Claude Haiku 5.5.
 
-## Layout
+## 2. Let Claude work, without and with the plugin
 
-```
-bench               CLI dispatcher
-harness/
-  run.py            one task: baseline + treatment, N times
-  bench.py          many tasks from a source, in parallel
-  calibrate.py      pick tasks that sometimes pass
-  report.py         aggregate runs into a table
-  swe.py            SWE-rebench source
-  proxy.py          allowlist proxy
-  docker-bench.sh   dedicated docker daemon
-calibration/        one file per source and model (committed)
-reports/            run outputs (git-ignored, or another repo)
-```
+Claude solves the task several times without the plugin, then several times with it. Each attempt starts from a clean
+copy of the project, so one attempt cannot influence the next.
+
+Why several times? Claude does not give the same answer every time. A single success could be luck.
+
+The rest of the documentation uses these words:
+
+| Word | Meaning |
+|---|---|
+| **run** | one attempt at a task |
+| **baseline** | the runs without the plugin |
+| **treatment** | the runs with the plugin |
+| **pass rate** | the share of runs that pass the tests |
+| **delta** | the difference between treatment and baseline |
+
+## 3. Check the code
+
+When Claude is done, its changes are copied into another clean copy of the project, and the hidden tests run there.
+They pass or they fail. Nobody, human or AI, gives a subjective grade.
+
+## 4. Compare
+
+Say the baseline passes 6 runs out of 15 (40%) and the treatment 9 out of 15 (60%). The plugin looks promising on this
+task, but a gap this size can still be luck. The same trend on several tasks is much more convincing.
+
+The report also shows cost, time and tokens (the units of text that Claude reads and writes). A plugin that improves the
+code but doubles the cost is a trade-off, and you should see it.
+
+## Next
+
+- **Try it:** the [quickstart](../getting-started/quickstart.md) starts with a small trial.
+- **Understand the results:** [Reading a report](../guide/reports.md).
+- **Look under the hood:** [Architecture](architecture.md) covers containers, network and code layout.

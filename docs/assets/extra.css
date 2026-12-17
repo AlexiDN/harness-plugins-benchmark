@@ -24,14 +24,20 @@
 .md-typeset .grid.cards > ul > li { border-radius: .6rem; transition: border-color .15s, transform .15s; }
 .md-typeset .grid.cards > ul > li:hover { border-color: var(--md-accent-fg-color); transform: translateY(-2px); }
 
+/* numbered steps: a row on desktop, stacked on mobile */
+.md-typeset ol.steps { display: flex; gap: 1rem; margin: 1.5rem 0; padding: 0; list-style: none; counter-reset: step; }
+.md-typeset ol.steps > li { flex: 1; margin: 0; padding: .9rem 1rem; border-radius: .6rem; background: var(--md-code-bg-color); counter-increment: step; }
+.md-typeset ol.steps > li::before { content: counter(step); display: block; font-size: .75rem; font-weight: 700; color: var(--md-accent-fg-color); }
+.md-typeset ol.steps strong { display: block; font-size: .9rem; }
+.md-typeset ol.steps span { font-size: .75rem; color: var(--md-default-fg-color--light); }
+@media (max-width: 44.9375em) { .md-typeset ol.steps { flex-direction: column; gap: .6rem; } }
+
 /* diagrams */
 .diagram { width: 100%; height: auto; margin: 1.2rem 0; }
 .diagram .d-step rect { fill: var(--md-code-bg-color); stroke: var(--md-default-fg-color--lightest); stroke-width: 1.5; }
-.diagram .d-hot rect { stroke: var(--md-accent-fg-color); }
 .diagram text { fill: var(--md-default-fg-color); font-family: var(--md-text-font-family, sans-serif); }
 .diagram .d-title { font-size: 19px; font-weight: 650; }
 .diagram .d-sub { font-size: 13.5px; fill: var(--md-default-fg-color--light); }
-.diagram .d-num { font-size: 13px; font-weight: 700; fill: var(--md-accent-fg-color); }
 .diagram .d-line { stroke: var(--md-default-fg-color--light); stroke-width: 1.8; fill: none; }
 .diagram .d-arrow { fill: var(--md-default-fg-color--light); }
 
