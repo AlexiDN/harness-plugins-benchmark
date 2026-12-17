@@ -36,11 +36,9 @@ markdown_extensions:
   - tables
   - toc: {permalink: true}
   - pymdownx.details
-  - pymdownx.superfences:
-      custom_fences:
-        - name: mermaid
-          class: mermaid
-          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.superfences
+  - pymdownx.snippets:
+      check_paths: true
   - pymdownx.tabbed: {alternate_style: true}
   - pymdownx.highlight: {anchor_linenums: true}
   - pymdownx.inlinehilite
@@ -49,11 +47,24 @@ markdown_extensions:
       emoji_generator: !!python/name:material.extensions.emoji.to_svg
 nav:
   - Home: index.md
-  - Guide:
-      - Usage: usage.md
-      - CLI: cli.md
-      - Calibration: calibration.md
-      - Reading a report: reading-a-report.md
-  - Project:
-      - Notes from real runs: notes.md
-      - Plan: plan.md
+  - Getting started:
+      - Install: getting-started/install.md
+      - Quickstart: getting-started/quickstart.md
+  - How to use:
+      - The workflow: guide/workflow.md
+      - Calibration: guide/calibration.md
+      - Running a plugin: guide/running.md
+      - Reading a report: guide/reports.md
+      - Docker and disk: guide/docker.md
+  - Reference:
+      - CLI: reference/cli.md
+      - Task format: reference/tasks.md
+  - Concepts:
+      - How it works: concepts/how-it-works.md
+      - Design principles: concepts/principles.md
+      - Why this benchmark: concepts/why.md
+  - Collaborate:
+      - Contributing: contributing/index.md
+      - Adding a task: contributing/adding-a-task.md
+      - Roadmap: contributing/roadmap.md
+      - Lessons from real runs: contributing/lessons.md

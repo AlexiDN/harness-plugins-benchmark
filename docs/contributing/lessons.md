@@ -1,4 +1,6 @@
-# Notes from running this for real
+# Lessons from real runs
+
+What running this for real taught us. Useful when you design a task or a plugin.
 
 - Small tasks (`tasks/small`) are cheap enough that a capable model often
   hand-edits correctly without ever reaching for the plugin — a

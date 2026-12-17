@@ -23,3 +23,22 @@
 .hero .md-button { margin-right: .5rem; }
 .md-typeset .grid.cards > ul > li { border-radius: .6rem; transition: border-color .15s, transform .15s; }
 .md-typeset .grid.cards > ul > li:hover { border-color: var(--md-accent-fg-color); transform: translateY(-2px); }
+
+/* diagrams */
+.diagram { width: 100%; height: auto; margin: 1.2rem 0; }
+.diagram .d-step rect { fill: var(--md-code-bg-color); stroke: var(--md-default-fg-color--lightest); stroke-width: 1.5; }
+.diagram .d-hot rect { stroke: var(--md-accent-fg-color); }
+.diagram text { fill: var(--md-default-fg-color); font-family: var(--md-text-font-family, sans-serif); }
+.diagram .d-title { font-size: 19px; font-weight: 650; }
+.diagram .d-sub { font-size: 13.5px; fill: var(--md-default-fg-color--light); }
+.diagram .d-num { font-size: 13px; font-weight: 700; fill: var(--md-accent-fg-color); }
+.diagram .d-line { stroke: var(--md-default-fg-color--light); stroke-width: 1.8; fill: none; }
+.diagram .d-arrow { fill: var(--md-default-fg-color--light); }
+
+/* roadmap status */
+.status { font-size: .65rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: .15em .55em; border-radius: 1em; vertical-align: middle; border: 1px solid currentColor; }
+.status.now { color: var(--md-accent-fg-color); }
+.status.next { color: #b7791f; }
+.status.later { color: var(--md-default-fg-color--light); }
+.status.done { color: #2f855a; }
+.status.no { color: #c53030; }

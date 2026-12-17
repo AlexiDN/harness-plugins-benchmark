@@ -11,17 +11,12 @@ hide:
 Run the same task with and without a plugin, score it with tests the agent never sees,
 and read **every metric side by side**: a token saving can't hide a quality loss.
 
-[Get started](usage.md){ .md-button .md-button--primary }
-[CLI reference](cli.md){ .md-button }
+[Quickstart](getting-started/quickstart.md){ .md-button .md-button--primary }
+[How it works](concepts/how-it-works.md){ .md-button }
 
 </div>
 
-```mermaid
-flowchart LR
-    A[calibrate<br/>pick tasks that sometimes pass] --> B[baseline<br/>fresh runs, no plugin]
-    B --> C[run<br/>same tasks, with plugin]
-    C --> D[report<br/>all metrics + delta]
-```
+--8<-- "docs/assets/pipeline.svg"
 
 <div class="grid cards" markdown>
 
@@ -39,7 +34,7 @@ flowchart LR
 
 -   **Every metric, always**
 
-    Pass rate, tokens, cost, latency, turns, cache read/write, and a delta row. Nothing is averaged into one score.
+    Pass rate, tokens, cost, latency, turns, cache read/write, and a delta row. Nothing is folded into one score.
 
 </div>
 
@@ -51,15 +46,26 @@ flowchart LR
 | treatment | 15 | 60% | 113.0s | $0.180 | 31.7 |
 | **delta vs baseline** | | **+20 pts** | -11% | -16% | -16% |
 
-*Illustrative numbers.* See [Reading a report](reading-a-report.md) for the full column list.
+*Illustrative numbers.* The full column list is in [Reading a report](guide/reports.md).
 
-## Where to go next
+## Find your way
 
 <div class="grid cards" markdown>
 
--   [**Usage**](usage.md): run a plugin benchmark end to end
--   [**CLI**](cli.md): `calibrate`, `baseline`, `run`, `report`, `docker`
--   [**Calibration**](calibration.md): why and how, one file per model
--   [**Plan**](plan.md): what's done and what's next
+-   :material-rocket-launch: **Getting started**
+
+    [Install](getting-started/install.md) the prerequisites, then follow the [quickstart](getting-started/quickstart.md).
+
+-   :material-book-open-variant: **How to use**
+
+    [The workflow](guide/workflow.md), [calibration](guide/calibration.md), [running a plugin](guide/running.md), [reading a report](guide/reports.md).
+
+-   :material-cog: **Reference and concepts**
+
+    The [CLI](reference/cli.md), the [task format](reference/tasks.md), and [how it works](concepts/how-it-works.md).
+
+-   :material-source-pull: **Collaborate**
+
+    [Contribute](contributing/index.md), [add a task](contributing/adding-a-task.md), see the [roadmap](contributing/roadmap.md).
 
 </div>
