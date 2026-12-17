@@ -7,8 +7,16 @@ and one it never solves shows nothing either. Calibration keeps the tasks in bet
 ./bench calibrate --n 40 --kind feature --runs 3 --tasks-parallel 3 --target 20
 ```
 
-It runs the baseline `--runs` times per task and keeps those with a pass rate strictly between 0 and 1. Never-passed
-tasks only fill up to `--target`, and **they are never used by a benchmark**: they stay in the file for future models.
+It runs the baseline `--runs` times per task and sorts each task by its pass rate:
+
+| Kind | Baseline pass rate | Used by benchmarks? |
+|---|---|---|
+| **always** | every run passes | No. Nothing left for a plugin to improve. |
+| **sometimes** | between 0 and 100 %, e.g. 4 runs out of 12 | **Yes.** The baseline is unstable, so a plugin can visibly raise or lower the rate. |
+| **never** | no run passes | No. They stay in the file for future, stronger models. |
+
+A *sometimes* task is one the model can solve but does not solve reliably. Those are the only tasks where a
+difference between baseline and plugin can show up. Never-passed tasks only fill up to `--target`.
 
 ## The file
 
