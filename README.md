@@ -105,4 +105,6 @@ Only tasks the baseline sometimes solves are useful, and that depends on the mod
 
 ## More docs
 
+Docs site: https://alexidn.github.io/benchmark/
+
 [Usage](docs/usage.md) · [Reading a report](docs/reading-a-report.md) · [CLI](docs/cli.md) · [Calibration](docs/calibration.md) · [Notes from real runs](docs/notes.md) · [Plan](docs/plan.md)
