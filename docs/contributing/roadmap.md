@@ -20,6 +20,7 @@ What is being built, what comes next, and what we decided **not** to do. Order w
 ## Later
 
 - <span class="status later">later</span> **Confidence intervals.** Only if differences between baseline and treatment turn out too small to read from the table.
+- <span class="status later">later</span> **Other harnesses.** Claude Code only for now. The aim is to support other coding-agent harnesses, which means isolating the Claude-specific parts (`claude -p`, `--plugin-dir`, stream-json parsing) behind a small interface. Not designed yet.
 - <span class="status later">later</span> **More sources.** FEA-Bench, and other languages. The source interface is already there.
 - <span class="status later">later</span> **Use the never-pass tasks** for future, stronger models. They are indexed in each calibration file.
 

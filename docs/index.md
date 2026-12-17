@@ -6,17 +6,21 @@ hide:
 
 <div class="hero" markdown>
 
-# Does your Claude Code plugin actually help?
+<p class="eyebrow">Harness Plugins Benchmark</p>
+
+# Does your harness plugin actually help?
 
 Run the same task with and without a plugin, score it with tests the agent never sees,
-and read **every metric side by side**: a token saving can't hide a quality loss.
+and read **every metric side by side**: a token saving can't hide a quality loss. Supports Claude Code today, other harnesses later.
 
 [Quickstart](getting-started/quickstart.md){ .md-button .md-button--primary }
 [How it works](concepts/how-it-works.md){ .md-button }
 
 </div>
 
+<div class="diagram-scroll">
 --8<-- "docs/assets/pipeline.svg"
+</div>
 
 <div class="grid cards" markdown>
 

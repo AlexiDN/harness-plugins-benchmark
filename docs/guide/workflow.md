@@ -1,6 +1,8 @@
 # The workflow
 
+<div class="diagram-scroll">
 --8<-- "docs/assets/pipeline.svg"
+</div>
 
 | Step | Command | What it does | Cost |
 |---|---|---|---|

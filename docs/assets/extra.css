@@ -42,3 +42,22 @@
 .status.later { color: var(--md-default-fg-color--light); }
 .status.done { color: #2f855a; }
 .status.no { color: #c53030; }
+.hero .eyebrow { margin: 0 0 .4rem; font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--md-accent-fg-color); }
+
+/* review fixes */
+.md-typeset h1 { color: var(--md-default-fg-color); }
+[data-md-color-scheme="slate"] .md-typeset .md-button { color: var(--md-accent-fg-color); border-color: var(--md-accent-fg-color); }
+[data-md-color-scheme="slate"] .md-typeset .md-button--primary { background: var(--md-accent-fg-color); border-color: var(--md-accent-fg-color); color: #0f1117; }
+.md-typeset .grid.cards { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 44.9375em) { .md-typeset .grid.cards { grid-template-columns: 1fr; } }
+.diagram-scroll { overflow-x: auto; }
+.hero .md-button { margin-bottom: .5rem; }
+.diagram .d-title { font-size: 21px; }
+.diagram .d-sub { font-size: 14px; }
+@media (max-width: 600px) {
+  .diagram { min-width: 560px; }
+  .md-typeset table:not([class]) { font-size: .72rem; }
+}
+[data-md-color-scheme="slate"] .status.next { color: #f6ad55; }
+[data-md-color-scheme="slate"] .status.done { color: #68d391; }
+[data-md-color-scheme="slate"] .status.no { color: #fc8181; }

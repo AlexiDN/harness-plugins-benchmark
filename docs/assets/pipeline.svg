@@ -1,8 +1,8 @@
 <svg class="diagram" viewBox="0 0 880 150" role="img" aria-label="Pipeline: calibrate, baseline, run, report">
 <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="d-arrow"/></marker></defs>
-<g class="d-step"><rect x="10" y="30" width="180" height="90" rx="12"/><text class="d-num" x="30" y="58">1</text><text class="d-title" x="30" y="84">calibrate</text><text class="d-sub" x="30" y="104">keep tasks that sometimes pass</text></g>
-<g class="d-step"><rect x="240" y="30" width="180" height="90" rx="12"/><text class="d-num" x="260" y="58">2</text><text class="d-title" x="260" y="84">baseline</text><text class="d-sub" x="260" y="104">fresh runs, no plugin</text></g>
-<g class="d-step d-hot"><rect x="470" y="30" width="180" height="90" rx="12"/><text class="d-num" x="490" y="58">3</text><text class="d-title" x="490" y="84">run</text><text class="d-sub" x="490" y="104">same tasks, with plugin</text></g>
-<g class="d-step"><rect x="700" y="30" width="170" height="90" rx="12"/><text class="d-num" x="720" y="58">4</text><text class="d-title" x="720" y="84">report</text><text class="d-sub" x="720" y="104">all metrics + delta</text></g>
-<path class="d-line" d="M190 75H238" marker-end="url(#ar)"/><path class="d-line" d="M420 75H468" marker-end="url(#ar)"/><path class="d-line" d="M650 75H698" marker-end="url(#ar)"/>
+<g class="d-step"><rect x="10" y="30" width="200" height="90" rx="12"/><text class="d-num" x="30" y="58">1</text><text class="d-title" x="30" y="84">calibrate</text><text class="d-sub" x="30" y="104">sometimes-pass tasks</text></g>
+<g class="d-step"><rect x="235" y="30" width="200" height="90" rx="12"/><text class="d-num" x="255" y="58">2</text><text class="d-title" x="255" y="84">baseline</text><text class="d-sub" x="255" y="104">fresh runs, no plugin</text></g>
+<g class="d-step d-hot"><rect x="460" y="30" width="200" height="90" rx="12"/><text class="d-num" x="480" y="58">3</text><text class="d-title" x="480" y="84">run</text><text class="d-sub" x="480" y="104">same tasks, with plugin</text></g>
+<g class="d-step"><rect x="685" y="30" width="185" height="90" rx="12"/><text class="d-num" x="705" y="58">4</text><text class="d-title" x="705" y="84">report</text><text class="d-sub" x="705" y="104">all metrics + delta</text></g>
+<path class="d-line" d="M210 75H233" marker-end="url(#ar)"/><path class="d-line" d="M435 75H458" marker-end="url(#ar)"/><path class="d-line" d="M660 75H683" marker-end="url(#ar)"/>
 </svg>

@@ -1,10 +1,15 @@
 # How it works
 
-For every task the harness runs `claude -p "<task prompt>"` inside a fresh Docker container built from the task's
+!!! note "Claude Code only, for now"
+    This page describes the Claude Code integration. The goal is to support other coding-agent harnesses; see the [roadmap](../contributing/roadmap.md).
+
+For every task the benchmark runs `claude -p "<task prompt>"` inside a fresh Docker container built from the task's
 project state, once with no plugin (**baseline**) and once with `--plugin-dir <plugin>` (**treatment**). Each run
 records pass/fail, tokens, cost, duration, and every tool the agent called. Repeat N times, aggregate, compare.
 
+<div class="diagram-scroll">
 --8<-- "docs/assets/architecture.svg"
+</div>
 
 ## What a run captures
 

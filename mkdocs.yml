@@ -1,8 +1,8 @@
-site_name: benchmark
-site_description: Does a Claude Code plugin actually help? Baseline vs treatment, hidden tests, every metric side by side.
-site_url: https://alexidn.github.io/benchmark/
-repo_url: https://github.com/AlexiDN/benchmark
-repo_name: AlexiDN/benchmark
+site_name: Harness Plugins Benchmark
+site_description: Does a plugin for your coding-agent harness actually help? Starting with Claude Code. Baseline vs treatment, hidden tests, every metric side by side.
+site_url: https://alexidn.github.io/harness-plugins-benchmark/
+repo_url: https://github.com/AlexiDN/harness-plugins-benchmark
+repo_name: AlexiDN/harness-plugins-benchmark
 theme:
   name: material
   font: {text: Inter, code: JetBrains Mono}

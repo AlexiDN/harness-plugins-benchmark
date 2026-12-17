@@ -1,4 +1,4 @@
-# Why this benchmark
+# Why Harness Plugins Benchmark
 
 Other tools already evaluate Claude Code plugins or skills. They answer different questions, so this page is about
 scope, not a ranking.
