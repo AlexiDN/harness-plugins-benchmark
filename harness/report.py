@@ -8,6 +8,7 @@ Usage:
 import argparse
 import json
 import os
+import re
 import statistics
 import sys
 from pathlib import Path
@@ -32,6 +33,22 @@ def delta(t, b, pts=False):
     if pts:
         return f"{(t - b) * 100:+.0f} pts"
     return f"{(t - b) / b * 100:+.0f}%" if b else "n/a"
+
+
+def plugin_label(run: dict) -> str:
+    p = run.get("plugin")
+    if not p:
+        return "unknown plugin"  # runs made before the plugin was recorded
+    return f"{p['name']}@{p['version']}" if p.get("version") else p["name"]
+
+
+def ran_on(run: dict, model: str) -> bool:
+    """Older runs have no "model" field: use the ids Claude Code reported, without their date suffix.
+    With neither (the agent died before its result line) keep the run: failures count."""
+    if run.get("model"):
+        return run["model"] == model
+    used = (run.get("agent") or {}).get("modelUsage") or {}
+    return not used or model in used or model in {re.sub(r"-\d{8}$", "", m) for m in used}
 
 
 def task_tools(task: str) -> dict:
@@ -81,14 +98,28 @@ def summarize(runs: list[dict], tools: dict | None = None) -> dict:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--task", required=True, help="task id, e.g. rename-class")
-    ap.add_argument("--model", default="claude-haiku-5-5", help="whose baseline pool to read (default: claude-haiku-5-5)")
+    ap.add_argument("--model", default="claude-haiku-5-5", help="only runs made with this model (default: claude-haiku-5-5)")
+    ap.add_argument("--plugin", help="only this plugin: name or name@version (default: one row per plugin and version)")
     args = ap.parse_args()
 
     reports_dir = Path(os.environ.get("BENCH_REPORTS_DIR", REPO_ROOT / "reports"))
-    runs_by_condition: dict[str, list[dict]] = {}
-    for path in sorted(reports_dir.glob(f"{args.task}-*.json")):
-        report = json.loads(path.read_text())
-        runs_by_condition.setdefault(report["condition"], []).append(report)
+    runs_by_condition: dict[str, list[dict]] = {}  # "baseline", then one "treatment: <plugin>" per plugin version
+
+    def add(path: Path) -> None:
+        run = json.loads(path.read_text())
+        if not ran_on(run, args.model):
+            return
+        condition = run["condition"]
+        if condition == "treatment":
+            label = plugin_label(run)
+            if args.plugin and args.plugin not in (label, label.split("@")[0]):
+                return
+            condition = f"treatment: {label}"
+        runs_by_condition.setdefault(condition, []).append(run)
+
+    # the condition is part of the pattern: "{task}-*" would also match "{task}--vague-treatment-..."
+    for path in sorted(p for c in ("baseline", "treatment") for p in reports_dir.glob(f"{args.task}-{c}-*.json")):
+        add(path)
     # baseline-pool/<task>/<hash>/ holds baselines reused across treatment
     # iterations (see --baseline-pool-min in run.py) -- fold every hash's
     # baselines in too, alongside any ad-hoc reports/<task>-baseline-*.json.
@@ -98,15 +129,16 @@ def main():
         # runs made after calibration ("fresh") are the unbiased baseline: when they exist, ignore the selection runs
         dirs = [d for d in dirs if d.name.endswith(".fresh")] or dirs
         for path in sorted(p for d in dirs for p in d.glob(f"{args.task}-baseline-*.json")):
-            report = json.loads(path.read_text())
-            runs_by_condition.setdefault(report["condition"], []).append(report)
+            add(path)
 
     if not runs_by_condition:
         print(f"No reports found for task '{args.task}' in {reports_dir}")
         return
+    if args.plugin and not any(c != "baseline" for c in runs_by_condition):
+        print(f"WARNING: no runs found for plugin '{args.plugin}'", file=sys.stderr)
 
     baseline_hashes = {r.get("task_hash") for r in runs_by_condition.get("baseline", []) if r.get("task_hash")}
-    treatment_hashes = {r.get("task_hash") for r in runs_by_condition.get("treatment", []) if r.get("task_hash")}
+    treatment_hashes = {r.get("task_hash") for c, runs in runs_by_condition.items() if c != "baseline" for r in runs if r.get("task_hash")}
     if baseline_hashes and treatment_hashes and baseline_hashes != treatment_hashes:
         print(
             f"WARNING: baseline task_hash(es) {baseline_hashes} differ from "
@@ -134,11 +166,14 @@ def main():
             f"| {fmt(s['turns'], 1)} | {fmt(pct(s['skill_rate']), 0, suffix='%')} | {fmt(pct(s['mcp_rate']), 0, suffix='%')} |"
             + "".join(f" {fmt(pct(s[k]), 0, suffix='%')} |" for k in extra)
         )
-    t, b = sums.get("treatment"), sums.get("baseline")
-    if t and b:
+    b = sums.get("baseline")
+    treatments = [c for c in sums if c != "baseline"]
+    for c in treatments if b else []:
+        t = sums[c]
+        name = "delta vs baseline" + (f": {c.removeprefix('treatment: ')}" if len(treatments) > 1 else "")
         d = lambda k: delta(t[k], b[k])
         print(
-            f"| **delta vs baseline** | | {delta(t['pass_rate'], b['pass_rate'], pts=True)} | {d('duration_s')} | {d('cost_usd')} "
+            f"| **{name}** | | {delta(t['pass_rate'], b['pass_rate'], pts=True)} | {d('duration_s')} | {d('cost_usd')} "
             f"| {d('tokens_in')} | {d('tokens_out')} | {d('cache_read')} | {d('cache_write')} | {d('turns')} | | |" + " |" * len(extra)
         )
 

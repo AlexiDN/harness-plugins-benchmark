@@ -311,6 +311,15 @@ def score(image: str, task_dir: Path, workdir: Path, out: Path) -> dict:
     }
 
 
+def plugin_info(plugin: Path) -> dict:
+    """Name and version, written in each report so runs of different plugins are never averaged together."""
+    try:
+        manifest = json.loads((plugin / ".claude-plugin" / "plugin.json").read_text())
+    except FileNotFoundError:  # the manifest is optional
+        manifest = {}
+    return {"name": manifest.get("name") or plugin.resolve().name, "version": manifest.get("version")}
+
+
 def run_once(
     task_dir: Path,
     image: str,
@@ -338,6 +347,8 @@ def run_once(
             "run_id": str(uuid.uuid4()),
             "task": task_dir.name,
             "condition": condition,
+            "model": model,
+            "plugin": plugin_info(plugin) if plugin is not None else None,
             "run_index": run_idx,
             "task_hash": task_hash,
             **agent_result,

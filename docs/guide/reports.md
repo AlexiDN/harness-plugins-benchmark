@@ -1,19 +1,47 @@
 # Reading a report
 
 ```bash
-./bench report --task rename-with-tests
+./bench report --task <task-id>
 ```
 
-One row per condition, averaged over every run found for the task, plus a **delta vs baseline** row.
+The report has one row without the plugin (**baseline**), one row with it (**treatment**), and the difference
+(**delta vs baseline**). Values are averages over all the runs found for the task.
 
-| condition | runs | pass rate | avg duration | avg cost | tokens in | tokens out | cache read | cache write | avg turns | skill used | mcp used |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| baseline | 3 | 0% | 127.1s | $0.215 | 302 | 9586 | 1202333 | 80211 | 37.7 | 0% | 0% |
-| treatment | 3 | 33% | 113.0s | $0.180 | 255 | 8741 | 962047 | 71840 | 31.7 | 0% | 0% |
-| **delta vs baseline** | | +33 pts | -11% | -16% | -16% | -9% | -20% | -10% | -16% | | |
+## Start with these columns
 
-Pass rate is the headline. Cost, tokens, duration and turns show the efficiency trade-off.
-**skill used** and **mcp used** show whether the agent actually invoked the plugin, not just whether it was available.
+| condition | runs | pass rate | avg duration | avg cost |
+|---|---|---|---|---|
+| baseline | 15 | 40% | 127.1s | $0.215 |
+| treatment: my-plugin@1.0.0 | 15 | 60% | 113.0s | $0.180 |
+| **delta vs baseline** | | +20 pts | -11% | -16% |
+
+*Illustrative numbers.* Read it in this order:
+
+1. **Pass rate:** does the code work more often? Here, 9 runs out of 15 instead of 6.
+2. **Cost and duration:** what does it cost to get there? Here, both go down.
+3. **Runs:** is there enough data? With 3 runs, a single success moves the pass rate by 33 points. Even with 15, look
+   for the same trend on several tasks before you conclude.
+
+## Then the details
+
+The command prints these columns in the same table:
+
+| Column | Meaning |
+|---|---|
+| tokens in, tokens out | Text read (outside the cache) and written by the model. |
+| cache read, cache write | Text reused from, or saved to, the prompt cache. |
+| avg turns | Number of back-and-forth steps the agent took. |
+| skill used | Share of runs where the agent called a skill. |
+| mcp used | Share of runs where the agent called an MCP tool. |
+
+## Several plugins
+
+Each plugin version gets its own **treatment** row and its own delta, never mixed. To see only one:
+
+```bash
+./bench report --task <task-id> --plugin my-plugin          # every version
+./bench report --task <task-id> --plugin my-plugin@1.0.0    # this version
+```
 
 ## Which columns to read for which claim
 
@@ -40,4 +68,6 @@ columns with the share of runs that called them. This is detection only.
 
 ## Stale reports
 
-`report` reads every matching file. Delete old ones before a fresh comparison if you do not want them folded in.
+`report` reads every matching file made with `--model`. Runs of the same plugin version are averaged together, so bump
+the version in `plugin.json` when the plugin changes, or delete the old files. Runs made before the plugin was recorded
+appear as **unknown plugin**.

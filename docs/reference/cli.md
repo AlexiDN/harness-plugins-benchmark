@@ -26,7 +26,7 @@ Options are described in [Calibration](../guide/calibration.md).
 ```
 
 Runs fresh baselines on the calibrated "sometimes" tasks. Without `--n` it covers all of them: 86 tasks x 15 runs
-is over a thousand runs, so use `--n` to start smaller.
+x 2 prompt versions (clear and vague) is over 2,500 runs, so use `--n` to start smaller.
 
 ## `run`
 
@@ -37,8 +37,10 @@ is over a thousand runs, so use `--n` to start smaller.
 ## `report`
 
 ```bash
-./bench report --task <task-id> [--model M]
+./bench report --task <task-id> [--model M] [--plugin NAME[@VERSION]]
 ```
+
+One row per plugin version. `--plugin` keeps only one plugin, `--model` (default Haiku 5.5) only one model.
 
 ## Environment
 
