@@ -32,7 +32,16 @@ x 2 prompt versions (clear and vague) is over 2,500 runs, so use `--n` to start 
 
 ```bash
 ./bench run --plugin <dir> --n 10 --runs 15 [--model M] [--tasks-parallel T] [--parallel P]
+            [--invoke-skill PLUGIN:SKILL | --no-guidance]
 ```
+
+How the agent reaches the plugin:
+
+| Option | What the agent gets | Use it to test |
+|---|---|---|
+| *(default)* | One line added to the system prompt: "The X plugin is installed. Use it for the task when it is appropriate." | The whole plugin, as someone who installed it on purpose would use it. |
+| `--invoke-skill PLUGIN:SKILL` | The task starts with `/PLUGIN:SKILL`, as if typed by hand. | One skill, especially one meant to be called by hand. |
+| `--no-guidance` | Nothing: the plugin must trigger on its own. | Whether the plugin's hooks and skill descriptions trigger on their own. |
 
 ## `report`
 
@@ -40,7 +49,7 @@ x 2 prompt versions (clear and vague) is over 2,500 runs, so use `--n` to start 
 ./bench report --task <task-id> [--model M] [--plugin NAME[@VERSION]]
 ```
 
-One row per plugin version. `--plugin` keeps only one plugin, `--model` (default Haiku 5.5) only one model.
+One row per plugin version and option (`no guidance` and `manual /skill` runs get their own rows). `--plugin` keeps only one plugin, `--model` (default Haiku 5.5) only one model.
 
 ## Environment
 

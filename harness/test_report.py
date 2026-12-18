@@ -38,20 +38,22 @@ def test_plugins_and_models_do_not_mix():
     a1, a2, b = ({"name": n, "version": v} for n, v in (("a", "1"), ("a", "2"), ("b", None)))
     with tempfile.TemporaryDirectory() as d:
         write(d, "t", "baseline", 0, False, model=MODEL)
-        write(d, "t", "treatment", 0, True, model=MODEL, plugin=a1)
+        write(d, "t", "treatment", 0, True, model=MODEL, plugin={**a1, "invocation": "hint"})
         write(d, "t", "treatment", 1, False, model=MODEL, plugin=a2)
         write(d, "t", "treatment", 2, True, model=MODEL, plugin=b)
+        write(d, "t", "treatment", 6, False, model=MODEL, plugin={**a1, "invocation": "manual", "skill": "a:s"})
         write(d, "t", "treatment", 3, False, model="other", plugin=b)
         write(d, "t", "treatment", 4, False, agent={"modelUsage": {"claude-haiku-4-5-20251001": {}}})  # older run
         write(d, "t", "treatment", 5, False)  # older run, agent died: still counts
         out = report(d, "t")
-        for row in ("treatment: a@1 | 1 | 100%", "treatment: a@2 | 1 | 0%", "treatment: b | 1 | 100%",
-                    "treatment: unknown plugin | 1 | 0%", "**delta vs baseline: a@1** | | +100 pts"):
+        for row in ("treatment: a@1 | 1 | 100%", "treatment: a@2 (no guidance) | 1 | 0%", "treatment: b (no guidance) | 1 | 100%",
+                    "treatment: unknown plugin | 1 | 0%",
+                    "treatment: a@1 (manual /a:s) | 1 | 0%", "**delta vs baseline: a@1** | | +100 pts"):
             assert row in out, out
         out = report(d, "t", "--plugin", "a")
         assert "a@1" in out and "a@2" in out and "treatment: b" not in out and "unknown" not in out, out
         out = report(d, "t", "--plugin", "a@1")
-        assert "a@2" not in out and "**delta vs baseline** | | +100 pts" in out, out
+        assert "a@2" not in out and "manual" in out and "**delta vs baseline: a@1** | | +100 pts" in out, out
         out = report(d, "t", "--model", "claude-haiku-4-5")
         assert "treatment: unknown plugin | 2 | 0%" in out and "a@1" not in out, out
 
@@ -63,6 +65,11 @@ def test_plugin_info():
         assert run.plugin_info(p) == {"name": "my-plugin", "version": None}
         (p / ".claude-plugin" / "plugin.json").write_text('{"name": "x", "version": "1.0"}')
         assert run.plugin_info(p) == {"name": "x", "version": "1.0"}
+        check = lambda plugin, skill, ng=False: run.check_skill(type("A", (), {"plugin": plugin, "invoke_skill": skill, "no_guidance": ng}))
+        (p / "skills" / "s").mkdir(parents=True)
+        (p / "skills" / "s" / "SKILL.md").write_text("x")
+        assert check(p, "x:s") is None and check(None, None) is None
+        assert check(p, "x:nope") and check(p, "y:s") and check(None, "x:s") and check(p, "x:s", True)
 
 
 if __name__ == "__main__":

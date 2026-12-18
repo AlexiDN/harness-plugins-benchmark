@@ -122,6 +122,8 @@ def main():
     args = ap.parse_args()
     if args.skip_baseline and args.plugin is None:
         ap.error("--skip-baseline has nothing to run without --plugin")
+    if err := run.check_skill(args):
+        ap.error(err)
     sources = pick_sources(ap, args)
 
     allowed = None

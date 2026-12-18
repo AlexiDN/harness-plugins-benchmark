@@ -39,7 +39,9 @@ def plugin_label(run: dict) -> str:
     p = run.get("plugin")
     if not p:
         return "unknown plugin"  # runs made before the plugin was recorded
-    return f"{p['name']}@{p['version']}" if p.get("version") else p["name"]
+    label = f"{p['name']}@{p['version']}" if p.get("version") else p["name"]
+    mode = p.get("invocation", "auto")  # runs made before this field relied on automatic triggering
+    return {"manual": f"{label} (manual /{p.get('skill')})", "auto": f"{label} (no guidance)"}.get(mode, label)
 
 
 def ran_on(run: dict, model: str) -> bool:
@@ -112,7 +114,8 @@ def main():
         condition = run["condition"]
         if condition == "treatment":
             label = plugin_label(run)
-            if args.plugin and args.plugin not in (label, label.split("@")[0]):
+            base = label.split(" ")[0]  # drops " (manual /…)": --plugin a@1 keeps every invocation mode
+            if args.plugin and args.plugin not in (base, base.split("@")[0]):
                 return
             condition = f"treatment: {label}"
         runs_by_condition.setdefault(condition, []).append(run)

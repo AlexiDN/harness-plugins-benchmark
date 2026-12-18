@@ -193,8 +193,24 @@ def extract_tool_calls(stream_lines: list[str]) -> list[str]:
     return names
 
 
-def run_agent(image: str, task_dir: Path, plugin: Path | None, workdir: Path, out: Path, model: str, allowed_hosts: list[str] | None, timeout: int) -> dict:
+def loaded(stream_lines: list[str]) -> dict | None:
+    """Non-builtin plugins and plugin skills from the init event: proof the plugin was there."""
+    for line in stream_lines[:20]:
+        try:
+            obj = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if obj.get("subtype") == "init":
+            return {"plugins": [p["name"] for p in obj.get("plugins", []) if p.get("path") != "builtin"],
+                    "skills": [s for s in obj.get("skills", []) if ":" in s]}
+    return None
+
+
+def run_agent(image: str, task_dir: Path, plugin: Path | None, workdir: Path, out: Path, model: str, allowed_hosts: list[str] | None, timeout: int, invocation: dict | None = None) -> dict:
     prompt = (task_dir / "task.md").read_text()
+    mode = (invocation or {}).get("invocation")
+    if mode == "manual":  # as a user typing /plugin:skill before the task
+        prompt = f"/{invocation['skill']} {prompt}"
     in_image = task_meta(task_dir).get("mode") == "image"
     # in_image: the repo is /testbed inside the image; we only mount /out to get the agent's diff back.
     mounts = ["-v", f"{out}:/out"] if in_image else ["-v", f"{workdir}:/project"]
@@ -202,6 +218,8 @@ def run_agent(image: str, task_dir: Path, plugin: Path | None, workdir: Path, ou
     if plugin is not None:
         mounts += ["-v", f"{plugin.resolve()}:/plugin:ro"]
         extra_args += ["--plugin-dir", "/plugin"]
+    if mode == "hint":  # names the plugin, no guidelines: the plugin's own skills decide how
+        extra_args += ["--append-system-prompt", HINT.format(name=plugin_info(plugin)["name"])]
 
     claude = [
         "claude", "-p", prompt,
@@ -246,6 +264,7 @@ def run_agent(image: str, task_dir: Path, plugin: Path | None, workdir: Path, ou
         "timed_out": proc.returncode == 124,
         "stderr_tail": proc.stderr[-2000:],
         "tool_calls": extract_tool_calls(stream_lines),
+        "loaded": loaded(stream_lines),
     }
     # stream-json emits one JSON object per line; the final "result" line has
     # the same summary fields (usage, cost, num_turns, result text...) the
@@ -320,6 +339,33 @@ def plugin_info(plugin: Path) -> dict:
     return {"name": manifest.get("name") or plugin.resolve().name, "version": manifest.get("version")}
 
 
+HINT = "The {name} plugin is installed. Use it for the task when it is appropriate."
+
+
+def invocation(args) -> dict:
+    """How the treatment reaches the plugin: manual /skill, a one-line hint (default), or nothing at all."""
+    if args.invoke_skill:
+        return {"invocation": "manual", "skill": args.invoke_skill}
+    return {"invocation": "auto" if args.no_guidance else "hint"}
+
+
+def check_skill(args) -> str | None:
+    """Error message if --invoke-skill is not one of --plugin's skills or commands."""
+    plugin, skill = args.plugin, args.invoke_skill
+    if not skill:
+        return None
+    if args.no_guidance:
+        return "--invoke-skill and --no-guidance are exclusive"
+    if plugin is None:
+        return "--invoke-skill needs --plugin"
+    name, _, short = skill.partition(":")
+    if name != plugin_info(plugin)["name"] or not (
+        (plugin / "skills" / short / "SKILL.md").exists() or (plugin / "commands" / f"{short}.md").exists()
+    ):
+        return f"--invoke-skill {skill}: not a skill of this plugin (expected {plugin_info(plugin)['name']}:<skill>)"
+    return None
+
+
 def run_once(
     task_dir: Path,
     image: str,
@@ -331,6 +377,7 @@ def run_once(
     out_dir: Path,
     allowed_hosts: list[str] | None,
     timeout: int,
+    invocation: dict | None = None,
 ) -> dict:
     with tempfile.TemporaryDirectory(prefix=f"benchmark-{task_dir.name}-") as tmp:
         workdir = Path(tmp) / "project"
@@ -340,7 +387,7 @@ def run_once(
         if (task_dir / "project").exists():
             shutil.copytree(task_dir / "project", workdir)
 
-        agent_result = run_agent(image, task_dir, plugin, workdir, out, model, allowed_hosts, timeout)
+        agent_result = run_agent(image, task_dir, plugin, workdir, out, model, allowed_hosts, timeout, invocation)
         score_result = score(image, task_dir, workdir, out)
 
         report = {
@@ -348,7 +395,8 @@ def run_once(
             "task": task_dir.name,
             "condition": condition,
             "model": model,
-            "plugin": plugin_info(plugin) if plugin is not None else None,
+            # invocation: "hint" (told the plugin exists), "auto" (no guidance) or "manual" (prompt starts with /skill)
+            "plugin": {**plugin_info(plugin), **(invocation or {})} if plugin is not None else None,
             "run_index": run_idx,
             "task_hash": task_hash,
             **agent_result,
@@ -366,6 +414,12 @@ def run_once(
         cost = agent_result.get("agent", {}).get("total_cost_usd")
         cost_str = f"${cost:.3f}" if isinstance(cost, (int, float)) else "cost=n/a"
         tool_calls = agent_result.get("tool_calls", [])
+        got = agent_result.get("loaded") or {}
+        if plugin is not None and report["plugin"]["name"] not in got.get("plugins", []):
+            print(f"[{condition} #{run_idx}] WARNING plugin {report['plugin']['name']} not loaded: {got}", file=sys.stderr)
+        skill = (invocation or {}).get("skill")
+        if skill and skill not in got.get("skills", []):
+            print(f"[{condition} #{run_idx}] WARNING skill {skill} not available: {got}", file=sys.stderr)
         skill_used = "Skill" in tool_calls
         mcp_calls = [t for t in tool_calls if t.startswith("mcp__")]
         print(
@@ -381,6 +435,13 @@ def build_parser():
     ap = argparse.ArgumentParser()
     ap.add_argument("--task", type=Path, help="path to tasks/<task-id> (run.py only; bench.py samples its own)")
     ap.add_argument("--plugin", type=Path, default=None, help="path to plugin dir; omit for baseline-only")
+    ap.add_argument("--invoke-skill", metavar="PLUGIN:SKILL", default=None,
+                    help="start every treatment prompt with /PLUGIN:SKILL, for skills meant to be called by hand. "
+                         "Reports label these runs 'manual'. Default without it: a one-line system prompt hint "
+                         "names the plugin and says to use it when appropriate.")
+    ap.add_argument("--no-guidance", action="store_true",
+                    help="don't mention the plugin at all: measures whether it triggers on its own. "
+                         "Reports label these runs 'no guidance'.")
     ap.add_argument("--runs", type=int, default=1)
     ap.add_argument("--model", default=DEFAULT_MODEL, help=f"claude CLI --model value (default: {DEFAULT_MODEL})")
     ap.add_argument(
@@ -432,6 +493,8 @@ def main(argv=None):
 
     if args.skip_baseline and args.plugin is None:
         ap.error("--skip-baseline has nothing to run without --plugin")
+    if err := check_skill(args):
+        ap.error(err)
     if args.skip_baseline and args.baseline_pool_min is not None:
         ap.error("--skip-baseline and --baseline-pool-min are mutually exclusive")
 
@@ -481,7 +544,8 @@ def run_task(args, task_dir: Path, allowed_hosts: list[str] | None) -> list:
     failures = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.parallel)) as executor:
         futures = {
-            executor.submit(run_once, task_dir, image, plugin, condition, run_idx, args.model, task_hash, out_dir, allowed_hosts, args.run_timeout): (condition, run_idx)
+            executor.submit(run_once, task_dir, image, plugin, condition, run_idx, args.model, task_hash, out_dir, allowed_hosts, args.run_timeout,
+                            invocation(args) if plugin is not None else None): (condition, run_idx)
             for condition, run_idx, plugin, out_dir in jobs
         }
         for future in concurrent.futures.as_completed(futures):

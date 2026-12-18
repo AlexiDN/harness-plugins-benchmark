@@ -36,7 +36,10 @@ The command prints these columns in the same table:
 
 ## Several plugins
 
-Each plugin version gets its own **treatment** row and its own delta, never mixed. To see only one:
+Each plugin version gets its own **treatment** row and its own delta, never mixed. The same goes for the way the
+agent reached the plugin ([`run` options](../reference/cli.md#run)): `my-plugin@1.0.0` (one-line hint, the default),
+`my-plugin@1.0.0 (no guidance)` and `my-plugin@1.0.0 (manual /my-plugin:skill)` are three separate rows. Runs made
+before this was recorded show as `no guidance`. To see only one plugin:
 
 ```bash
 ./bench report --task <task-id> --plugin my-plugin          # every version
