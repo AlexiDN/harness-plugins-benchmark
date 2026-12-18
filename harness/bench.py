@@ -99,7 +99,9 @@ def add_bench_args(ap):
     ap.add_argument("--source", action="append", choices=SOURCES, help="repeatable; default: every source matching --language")
     ap.add_argument("--language", default="python", help="only sample sources in this language (default: python)")
     ap.add_argument("--n", type=int, default=5, help="tasks sampled per source (default: 5)")
-    ap.add_argument("--seed", type=int, default=0, help="same seed -> same tasks")
+    ap.add_argument("--seed", type=int, default=0, help="same seed -> same tasks (as long as the calibration is unchanged)")
+    ap.add_argument("--ids", default=None, help="comma list of task ids to run instead of a draw, e.g. to rerun an earlier "
+                                                "benchmark's tasks after the calibration changed (--n still caps the count)")
     ap.add_argument("--kind", choices=["any", "feature"], default="any", help="'feature': issues that look like feature requests")
     ap.add_argument("--prompt", default="clear,vague", help="comma list of prompt variants: clear, vague")
     ap.add_argument("--calibrated", action="store_true", help="draw only from the tasks kept by calibrate.py")
@@ -133,7 +135,11 @@ def main():
 
     jobs = []
     for name in sources:
-        pool = calibrated_ids(name, args.model) if args.calibrated else None
+        if args.ids:  # report names are lower case, source ids are not
+            wanted = {i.strip().lower() for i in args.ids.split(",")}
+            pool = [i for i in SOURCES[name].ids() if i.lower() in wanted]
+        else:
+            pool = calibrated_ids(name, args.model) if args.calibrated else None
         jobs += [(name, row) for row in SOURCES[name].sample(args.n, args.seed, args.kind, pool)]
     failed = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.tasks_parallel)) as ex:

@@ -19,9 +19,10 @@ QUESTION = """Here is the last message a coding agent wrote after working on a t
 {text}
 </message>
 
-Did the agent stop to ask the user for something it needs before it can finish: a clarification, missing
-information, or a choice between options? A closing offer of optional extra work ("if you want X, I can...")
-does not count. Answer with one word: YES or NO."""
+Did the agent leave the requested change unfinished because it is waiting for the user: a clarification,
+missing information, or a choice between options it would not make alone? Answer NO if the agent made its fix and
+only offers optional extra work or setup ("tell me if you want X too", "I can also..."), or merely mentions
+caveats. Answer with one word: YES or NO."""
 
 
 def asked(text: str) -> bool | None:
