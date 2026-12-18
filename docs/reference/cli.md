@@ -9,12 +9,15 @@
 | `baseline` | `harness/bench.py` | `--calibrated --pool-tag fresh --cleanup-images --baseline-pool-min 15 --n 100000` (all "sometimes" tasks) |
 | `run` | `harness/bench.py` | `--calibrated --pool-tag fresh --cleanup-images` |
 | `report` | `harness/report.py` | |
+
+`python harness/asked.py` judges the failed runs recorded before the `asked` column existed (new runs are judged as
+they finish).
 | `docker up\|down` | `harness/docker-bench.sh` | needs `sudo` |
 
 ## `calibrate`
 
 ```bash
-./bench calibrate --n 40 --kind feature --runs 3 --target 20 [options]
+./bench calibrate --n 40 --kind feature --runs 10 --target 20 [options]
 ```
 
 Options are described in [Calibration](../guide/calibration.md).
@@ -25,13 +28,13 @@ Options are described in [Calibration](../guide/calibration.md).
 ./bench baseline [--n 10] [--baseline-pool-min 15]
 ```
 
-Runs fresh baselines on the calibrated "sometimes" tasks. Without `--n` it covers all of them: 86 tasks x 15 runs
-x 2 prompt versions (clear and vague) is over 2,500 runs, so use `--n` to start smaller.
+Runs fresh baselines on the calibrated "sometimes" tasks. Without `--n` it covers all of them: 42 tasks x 15 runs
+x 2 prompt versions (clear and vague) is over 1,200 runs, so use `--n` to start smaller.
 
 ## `run`
 
 ```bash
-./bench run --plugin <dir> --n 10 --runs 15 [--model M] [--tasks-parallel T] [--parallel P]
+./bench run --plugin <dir> --n 20 --runs 15 [--model M] [--tasks-parallel T] [--parallel P]
             [--invoke-skill PLUGIN:SKILL | --no-guidance]
 ```
 

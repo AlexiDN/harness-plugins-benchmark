@@ -83,6 +83,8 @@ def summarize(runs: list[dict], tools: dict | None = None) -> dict:
     return {
         "n": n,
         "pass_rate": passed / n if n else None,
+        # failed runs that stopped to ask the user something (harness/asked.py); runs never judged count as not asked
+        "asked_rate": sum(1 for r in runs if r.get("score", {}).get("asked")) / n if n else None,
         "duration_s": mean_or_none(durations),
         "cost_usd": mean_or_none(costs),
         "tokens_in": mean_or_none(tokens_in),
@@ -156,14 +158,14 @@ def main():
     tools = task_tools(args.task)
     extra = [k for k in ("expected_rate", "forbidden_rate") if tools.get(k.split("_")[0] + "_tools")]
     names = {"expected_rate": "expected tools used", "forbidden_rate": "forbidden tools used"}
-    print("| condition | runs | pass rate | avg duration | avg cost | tokens in | tokens out | cache read | cache write | avg turns | skill used | mcp used |" + "".join(f" {names[k]} |" for k in extra))
-    print("|---|---|---|---|---|---|---|---|---|---|---|---|" + "---|" * len(extra))
+    print("| condition | runs | pass rate | asked | avg duration | avg cost | tokens in | tokens out | cache read | cache write | avg turns | skill used | mcp used |" + "".join(f" {names[k]} |" for k in extra))
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|---|" + "---|" * len(extra))
     sums = {}
     for condition, runs in rows.items():
         s = sums[condition] = summarize(runs, tools)
         pct = lambda v: None if v is None else v * 100
         print(
-            f"| {condition} | {s['n']} | {fmt(pct(s['pass_rate']), 0, suffix='%')} "
+            f"| {condition} | {s['n']} | {fmt(pct(s['pass_rate']), 0, suffix='%')} | {fmt(pct(s['asked_rate']), 0, suffix='%')} "
             f"| {fmt(s['duration_s'], 1, suffix='s')} | {fmt(s['cost_usd'], 3, prefix='$')} "
             f"| {fmt(s['tokens_in'], 0)} | {fmt(s['tokens_out'], 0)} | {fmt(s['cache_read'], 0)} | {fmt(s['cache_write'], 0)} "
             f"| {fmt(s['turns'], 1)} | {fmt(pct(s['skill_rate']), 0, suffix='%')} | {fmt(pct(s['mcp_rate']), 0, suffix='%')} |"
@@ -176,7 +178,7 @@ def main():
         name = "delta vs baseline" + (f": {c.removeprefix('treatment: ')}" if len(treatments) > 1 else "")
         d = lambda k: delta(t[k], b[k])
         print(
-            f"| **{name}** | | {delta(t['pass_rate'], b['pass_rate'], pts=True)} | {d('duration_s')} | {d('cost_usd')} "
+            f"| **{name}** | | {delta(t['pass_rate'], b['pass_rate'], pts=True)} | {delta(t['asked_rate'], b['asked_rate'], pts=True)} | {d('duration_s')} | {d('cost_usd')} "
             f"| {d('tokens_in')} | {d('tokens_out')} | {d('cache_read')} | {d('cache_write')} | {d('turns')} | | |" + " |" * len(extra)
         )
 

@@ -4,7 +4,8 @@ What we do next, in priority order, and what we decided **not** to do.
 
 ## Now
 
-- <span class="status now">now</span> **First real benchmark.** The `ponytail` skill alone (no hooks), on 10 calibrated tasks with 15 runs each, Haiku 5.5. It is also the first end-to-end test of `bench run`: the baselines are topped up, then the treatment runs.
+- <span class="status now">now</span> **First real benchmarks.** `ponytail` on 10 calibrated tasks with 15 runs each, Haiku 5.5, in three setups: the skill alone, the full plugin without guidance (done), and the full plugin with the default one-line hint (running). 10 tasks proved too few (about ±7.5 points), hence the 20-task advice.
+- <span class="status now">now</span> **Recalibrate on the clear prompt.** Done from the existing runs: 42 "sometimes" tasks. Next, more tasks at 10 runs each to widen the pool.
 
 ## Next
 

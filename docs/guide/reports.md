@@ -28,6 +28,7 @@ The command prints these columns in the same table:
 
 | Column | Meaning |
 |---|---|
+| asked | Share of runs that failed because the agent stopped to ask a question (a clarification, a choice between options). In `claude -p` nobody answers, so these runs count as failures in the pass rate; a Haiku judge reads the agent's last message to tell them apart. |
 | tokens in, tokens out | Text read (outside the cache) and written by the model. |
 | cache read, cache write | Text reused from, or saved to, the prompt cache. |
 | avg turns | Number of back-and-forth steps the agent took. |

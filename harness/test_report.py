@@ -58,6 +58,18 @@ def test_plugins_and_models_do_not_mix():
         assert "treatment: unknown plugin | 2 | 0%" in out and "a@1" not in out, out
 
 
+def test_asked_column():
+    with tempfile.TemporaryDirectory() as d:
+        write(d, "t", "baseline", 0, False)
+        write(d, "t", "treatment", 0, False, plugin={"name": "a", "invocation": "hint"})
+        Path(d, "t-treatment-0-abcd1234.json").write_text(json.dumps(
+            {"condition": "treatment", "score": {"passed": False, "asked": True}, "task_hash": "h",
+             "plugin": {"name": "a", "invocation": "hint"}}))
+        out = report(d, "t")
+        assert "| baseline | 1 | 0% | 0% |" in out and "| treatment: a | 1 | 0% | 100% |" in out, out
+        assert "| **delta vs baseline** | | +0 pts | +100 pts |" in out, out
+
+
 def test_plugin_info():
     with tempfile.TemporaryDirectory() as d:
         p = Path(d, "my-plugin")
@@ -75,5 +87,6 @@ def test_plugin_info():
 if __name__ == "__main__":
     test_variants_do_not_mix()
     test_plugins_and_models_do_not_mix()
+    test_asked_column()
     test_plugin_info()
     print("ok")

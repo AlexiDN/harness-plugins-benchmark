@@ -3,10 +3,11 @@
 ## On calibrated tasks (the normal way)
 
 ```bash
-./bench run --plugin ~/my-plugin --n 10 --runs 15
+./bench run --plugin ~/my-plugin --n 20 --runs 15
 ```
 
-`--n` tasks are drawn from the "sometimes" tasks of the model's calibration. Missing fresh baselines are run first,
+`--n` tasks are drawn from the "sometimes" tasks of the model's calibration. 20 tasks x 15 runs measure the pass
+rate to about ±5 points; fewer tasks widen that more than fewer runs do. Missing fresh baselines are run first,
 then the treatment. Options go through to `harness/bench.py`, see [CLI](../reference/cli.md).
 
 ## On a single task

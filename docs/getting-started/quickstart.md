@@ -34,10 +34,11 @@ check the setup, not to judge a plugin. [Reading a report](../guide/reports.md) 
 ## 3. Run a real benchmark
 
 ```bash
-./bench run --plugin ~/my-plugin --n 10 --runs 15 --prompt clear
+./bench run --plugin ~/my-plugin --n 20 --runs 15 --prompt clear
 ```
 
-10 tasks x 15 runs x 2 (without and with the plugin) is up to **300 runs**. Runs without the plugin are kept and
+20 tasks x 15 runs x 2 (without and with the plugin) is up to **600 runs**. That size measures the pass rate to
+about **±5 points** (95 % interval); with 10 tasks it is about ±7.5, too wide to see most plugin effects. Runs without the plugin are kept and
 reused, so testing a second plugin on the same tasks costs about half.
 
 ## Using another model

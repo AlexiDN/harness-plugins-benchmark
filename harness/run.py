@@ -25,6 +25,7 @@ import threading
 import uuid
 from pathlib import Path
 
+import asked
 import swe
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -402,6 +403,7 @@ def run_once(
             **agent_result,
             "score": score_result,
         }
+        asked.judge_report(report)  # failed runs only: did it stop to ask the user?
 
         out_dir.mkdir(parents=True, exist_ok=True)
         out_path = out_dir / f"{task_dir.name}-{condition}-{run_idx}-{report['run_id'][:8]}.json"

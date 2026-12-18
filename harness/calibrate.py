@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Pick the tasks worth benchmarking: run the baseline a few times, keep the ones it doesn't always solve.
 
-    python harness/calibrate.py --n 40 --kind feature --runs 3 --tasks-parallel 3 --cleanup-images --target 20
+    python harness/calibrate.py --n 40 --kind feature --runs 10 --tasks-parallel 3 --cleanup-images --target 20
 
 Runs baseline-only into the baseline pool (reports/baseline-pool/...), so these runs are not wasted: a later
-plugin run on the same task reuses them. Per task (both prompt variants pooled):
+plugin run on the same task reuses them. Measured on the clear prompt only: the vague one fails for reasons of its
+own (missing information), and pooling both made "sometimes" tasks out of 15/15 clear + 0/15 vague. Per task:
   - pass rate 0 < r < 1   -> keep
   - r == 1 (always passes)-> never kept: no room to show an improvement
   - r == 0 (never passes) -> only used to fill up to --target when there aren't enough "sometimes" tasks
@@ -165,7 +166,7 @@ def main():
                          "api: API key / token billing, never wait (default: session)")
     ap.add_argument("--budget-usd", type=float, default=None,
                     help="stop starting runs once this much was spent by this invocation (running ones finish)")
-    ap.set_defaults(plugin=None, baseline_pool_min=None)
+    ap.set_defaults(plugin=None, baseline_pool_min=None, prompt="clear", runs=10)
     args = ap.parse_args()
     args.baseline_pool_min = args.runs  # baseline goes to the pool
     args.calibrated = False
@@ -228,10 +229,7 @@ def main():
                     dropped.append(iid)
                     print(f"[{name}] {iid}: dropped, reference patch does not pass here", flush=True)
                     return
-                p = t = 0
-                for variant in args.prompt.split(","):
-                    dp, dt = pass_counts(src.materialize(row, variant), args.model)
-                    p, t = p + dp, t + dt
+                p, t = pass_counts(src.materialize(row, "clear"), args.model)
                 stats[iid] = [p, t]
                 done = json.loads(out.read_text()) if out.exists() else {"keep": [], "stats": {}}
                 sometimes = [i for i, (a, b) in stats.items() if b and 0 < a < b]

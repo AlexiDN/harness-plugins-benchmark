@@ -20,6 +20,12 @@ baseline has no plugin, the treatment adds `--plugin-dir <plugin>`.
 - **Latency**: wall-clock duration of the agent run.
 - **Tool calls**: parsed from `--output-format stream-json`, which tells "the plugin was available" apart from
   "the agent called it", including `Skill` and `mcp__*` tools.
+- **What loaded**: the plugins and skills Claude Code reports at startup. A run warns if the plugin under test or
+  the skill to invoke is missing.
+- **How the plugin was reached**: a one-line hint (default), a skill invoked by hand, or no guidance at all. See the
+  [`run` options](../reference/cli.md#run).
+- **Asked**: for a failed run, whether the agent stopped to ask the user a question. A Haiku judge reads its last
+  message (`harness/asked.py`).
 
 ## Isolation
 
@@ -35,8 +41,9 @@ bench               CLI dispatcher
 harness/
   run.py            one task: baseline + treatment, N times
   bench.py          many tasks from a source, in parallel
-  calibrate.py      pick tasks that sometimes pass
+  calibrate.py      pick tasks that sometimes pass (clear prompt)
   report.py         aggregate runs into a table
+  asked.py          judge whether a failed run stopped to ask a question
   swe.py            SWE-rebench source
   proxy.py          allowlist proxy
   docker-bench.sh   dedicated docker daemon

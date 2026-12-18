@@ -4,10 +4,12 @@ Most tasks are useless for comparing plugins. A task the baseline always solves 
 and one it never solves shows nothing either. Calibration keeps the tasks in between.
 
 ```bash
-./bench calibrate --n 40 --kind feature --runs 3 --tasks-parallel 3 --target 20
+./bench calibrate --n 40 --kind feature --runs 10 --tasks-parallel 3 --target 20
 ```
 
-It runs the baseline `--runs` times per task and sorts each task by its pass rate:
+It runs the baseline `--runs` times per task (about 10: the default), **on the clear prompt only**, and sorts each task by its pass rate.
+The vague prompt fails for a reason of its own (information is missing), so it says nothing about how hard the task
+is. Benchmarks still run both prompts on the tasks kept.
 
 | Kind | Baseline pass rate | Used by benchmarks? |
 |---|---|---|
@@ -16,7 +18,8 @@ It runs the baseline `--runs` times per task and sorts each task by its pass rat
 | **never** | no run passes | No. They stay in the file for future, stronger models. |
 
 A *sometimes* task is one the model can solve but does not solve reliably. Those are the only tasks where a
-difference between baseline and plugin can show up. Never-passed tasks only fill up to `--target`.
+difference between baseline and plugin can show up. Every one of them is kept, even 1 pass out of 10: calibration
+is expensive, and the fresh baselines run later give the real rate. Never-passed tasks only fill up to `--target`.
 
 ## The file
 
