@@ -37,8 +37,9 @@ check the setup, not to judge a plugin. [Reading a report](../guide/reports.md) 
 ./bench run --plugin ~/my-plugin --n 20 --runs 15 --prompt clear
 ```
 
-20 tasks x 15 runs x 2 (without and with the plugin) is up to **600 runs**. That size measures the pass rate to
-about **±5 points** (95 % interval); with 10 tasks it is about ±7.5, too wide to see most plugin effects. Runs without the plugin are kept and
+20 tasks x 15 runs x 2 (without and with the plugin) is up to **600 runs**. On one prompt, that measures the pass
+rate to about **±7 points** (95 % interval, simulated on the calibrated tasks); 10 tasks give about ±10. Reaching
+±5 takes about 40 tasks, or 20 tasks with both prompts (drop `--prompt clear`) when the vague runs are not stuck at 0 %. Runs without the plugin are kept and
 reused, so testing a second plugin on the same tasks costs about half.
 
 ## Using another model

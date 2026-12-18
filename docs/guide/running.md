@@ -7,7 +7,7 @@
 ```
 
 `--n` tasks are drawn from the "sometimes" tasks of the model's calibration. 20 tasks x 15 runs measure the pass
-rate to about ±5 points; fewer tasks widen that more than fewer runs do. Missing fresh baselines are run first,
+rate to about ±7 points on one prompt, 40 tasks to about ±5. More tasks narrow that faster than more runs per task. Missing fresh baselines are run first,
 then the treatment. Options go through to `harness/bench.py`, see [CLI](../reference/cli.md).
 
 ## On a single task
