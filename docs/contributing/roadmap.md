@@ -5,12 +5,14 @@ What we do next, in priority order, and what we decided **not** to do.
 ## Now
 
 - <span class="status now">now</span> **First real benchmarks.** `ponytail` on 10 calibrated tasks with 15 runs each, Haiku 5.5, in three setups: the skill alone, the full plugin without guidance (done), and the full plugin with the default one-line hint (running). 10 tasks proved too few (about ±7.5 points with both prompts): 20 tasks give about ±7 on one prompt, 40 about ±5.
+- <span class="status now">now</span> **Cross-task summary.** Done: `report --all` gives one table across tasks, with 95% intervals, and warns under 5 runs.
 - <span class="status now">now</span> **Recalibrate on the clear prompt.** Done from the existing runs: 42 "sometimes" tasks. Next, more tasks at 10 runs each to widen the pool.
 
 ## Next
 
-- <span class="status next">next</span> **Cross-task summary.** `report` shows one task at a time. Reading a 10-task benchmark needs one table across tasks.
 - <span class="status next">next</span> **Publish the first report** in the reports repo, with the plugin version and the command used.
+- <span class="status next">next</span> **Cost from tokens.** `total_cost_usd` is what Claude Code reports at run time; recompute it from the token counts and a price table so old and new runs compare after a price change.
+- <span class="status next">next</span> **Example reports in the repo.** Commit a few real reports so readers see the output without running anything.
 - <span class="status next">next</span> **A second model** (Sonnet 5.5): calibrate it and compare.
 
 - <span class="status next">next</span> **Community contributions.** The tool is meant to be participative, so we need a process to design, not just a feature:

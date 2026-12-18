@@ -22,6 +22,25 @@ The report has one row without the plugin (**baseline**), one row with it (**tre
 3. **Runs:** is there enough data? With 3 runs, a single success moves the pass rate by 33 points. Even with 15, look
    for the same trend on several tasks before you conclude.
 
+## Across tasks
+
+One task proves little. Once a benchmark is done, read every task at once:
+
+```bash
+./bench report --all --plugin my-plugin
+```
+
+| task | baseline passed | treatment passed | pass delta | cost delta |
+|---|---|---|---|---|
+| org__repo-1 | 8/15 | 13/15 | +33 pts | +1% |
+| org__repo-1--vague | 4/15 | 4/15 | +0 pts | -19% |
+| ... | | | | |
+| **mean, all prompts** (20) | 166/300 | 161/300 | -1.7 pts [-8.0, +5.7] | -3.6% [-8.8, +4.4] |
+
+*Illustrative numbers.* The bracket is the 95% interval: if it contains 0, the benchmark cannot tell the plugin from no
+plugin. Each task weighs the same, so one easy task cannot hide a loss elsewhere. Rows for the clear and the vague
+prompt alone follow the mean.
+
 ## Then the details
 
 The command prints these columns in the same table:

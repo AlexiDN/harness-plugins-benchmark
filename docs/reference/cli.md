@@ -50,9 +50,15 @@ How the agent reaches the plugin:
 
 ```bash
 ./bench report --task <task-id> [--model M] [--plugin NAME[@VERSION]]
+./bench report --task <id>,<id>,... [--model M] [--plugin NAME[@VERSION]]
+./bench report --all [--model M] [--plugin NAME[@VERSION]]
 ```
 
 One row per plugin version and option (`no guidance` and `manual /skill` runs get their own rows). `--plugin` keeps only one plugin, `--model` (default Haiku 5.5) only one model.
+
+With several tasks (a comma list, or `--all` for every task with treatment runs), the report prints one table per treatment: a row per task (passes and cost change), then the mean over tasks for all prompts, the clear prompt and the vague prompt, each with a 95% bootstrap interval. Each task weighs the same; the clear and vague prompts of a task are resampled together.
+
+A warning goes to stderr when a row has fewer than 5 runs.
 
 ## Environment
 

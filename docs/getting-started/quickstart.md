@@ -31,6 +31,8 @@ The trial prints the id of each task on a line starting with `[sample]`. Use it 
 Compare the **baseline** row (without the plugin) with the **treatment** row (with it). Three attempts are enough to
 check the setup, not to judge a plugin. [Reading a report](../guide/reports.md) explains each column.
 
+`./bench report --all` shows every task at once.
+
 ## 3. Run a real benchmark
 
 ```bash

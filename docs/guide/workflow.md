@@ -15,7 +15,7 @@ including the two that prepare the comparison.
 | 1. calibrate | `./bench calibrate` | Runs the baseline about 10 times per task on the clear prompt and keeps those with a pass rate strictly between 0 and 1. One file per model. | high, once per model |
 | 2. baseline | `./bench baseline` | New baseline runs on the kept tasks (15 by default), stored in the `fresh` pool. | medium, shared by every plugin |
 | 3. run | `./bench run --plugin <dir>` | Draws calibrated tasks, tops up missing baselines, runs the treatment. | per plugin |
-| 4. report | `./bench report --task <id>` | One table per task: every metric for baseline and treatment, plus a delta row. | free |
+| 4. report | `./bench report --all` | One table across tasks, with 95% intervals; `--task <id>` gives every metric for one task. | free |
 
 ## Why baselines are re-run after calibration
 

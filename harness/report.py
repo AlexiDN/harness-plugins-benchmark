@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Aggregate reports/*.json for a task into a Markdown summary.
+"""Aggregate reports/*.json into a Markdown summary: one task, or one table across tasks.
 
 Usage:
     python harness/report.py --task rename-class
+    python harness/report.py --task a,b,c --plugin ponytail     # across tasks, with 95% intervals
+    python harness/report.py --all --plugin ponytail            # every task with treatment runs
     python harness/report.py --task rename-class > reports/rename-class-summary.md
 """
 import argparse
 import json
 import os
+import random
 import re
 import statistics
 import sys
@@ -99,48 +102,145 @@ def summarize(runs: list[dict], tools: dict | None = None) -> dict:
     }
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--task", required=True, help="task id, e.g. rename-class")
-    ap.add_argument("--model", default="claude-haiku-5-5", help="only runs made with this model (default: claude-haiku-5-5)")
-    ap.add_argument("--plugin", help="only this plugin: name or name@version (default: one row per plugin and version)")
-    args = ap.parse_args()
-
-    reports_dir = Path(os.environ.get("BENCH_REPORTS_DIR", REPO_ROOT / "reports"))
-    runs_by_condition: dict[str, list[dict]] = {}  # "baseline", then one "treatment: <plugin>" per plugin version
+def collect(task: str, model: str, plugin: str | None, reports_dir: Path) -> dict[str, list[dict]]:
+    """"baseline", then one "treatment: <plugin>" per plugin version and invocation mode."""
+    runs_by_condition: dict[str, list[dict]] = {}
 
     def add(path: Path) -> None:
         run = json.loads(path.read_text())
-        if not ran_on(run, args.model):
+        if not ran_on(run, model):
             return
         condition = run["condition"]
         if condition == "treatment":
             label = plugin_label(run)
             base = label.split(" ")[0]  # drops " (manual /…)": --plugin a@1 keeps every invocation mode
-            if args.plugin and args.plugin not in (base, base.split("@")[0]):
+            if plugin and plugin not in (base, base.split("@")[0]):
                 return
             condition = f"treatment: {label}"
         runs_by_condition.setdefault(condition, []).append(run)
 
     # the condition is part of the pattern: "{task}-*" would also match "{task}--vague-treatment-..."
-    for path in sorted(p for c in ("baseline", "treatment") for p in reports_dir.glob(f"{args.task}-{c}-*.json")):
+    for path in sorted(p for c in ("baseline", "treatment") for p in reports_dir.glob(f"{task}-{c}-*.json")):
         add(path)
     # baseline-pool/<task>/<hash>/ holds baselines reused across treatment
     # iterations (see --baseline-pool-min in run.py) -- fold every hash's
     # baselines in too, alongside any ad-hoc reports/<task>-baseline-*.json.
-    pool_root = reports_dir / "baseline-pool" / args.model / args.task
+    pool_root = reports_dir / "baseline-pool" / model / task
     if pool_root.exists():
         dirs = [d for d in pool_root.iterdir() if d.is_dir()]
         # runs made after calibration ("fresh") are the unbiased baseline: when they exist, ignore the selection runs
         dirs = [d for d in dirs if d.name.endswith(".fresh")] or dirs
-        for path in sorted(p for d in dirs for p in d.glob(f"{args.task}-baseline-*.json")):
+        for path in sorted(p for d in dirs for p in d.glob(f"{task}-baseline-*.json")):
             add(path)
+    return runs_by_condition
 
-    if not runs_by_condition:
-        print(f"No reports found for task '{args.task}' in {reports_dir}")
-        return
-    if args.plugin and not any(c != "baseline" for c in runs_by_condition):
-        print(f"WARNING: no runs found for plugin '{args.plugin}'", file=sys.stderr)
+
+MIN_RUNS = 5
+
+
+def passed(runs: list[dict]) -> float:
+    return sum(1 for r in runs if r.get("score", {}).get("passed")) / len(runs)
+
+
+def cost_ratio(b: list[dict], t: list[dict]) -> float | None:
+    cb, ct = (mean_or_none([r.get("agent", {}).get("total_cost_usd") for r in rs]) for rs in (b, t))
+    return ct / cb - 1 if cb and ct is not None else None
+
+
+def effect(pairs: list[tuple[str, list, list]], stat) -> float | None:
+    """Mean over tasks of stat(baseline runs, treatment runs): every task weighs the same."""
+    return mean_or_none([stat(b, t) for _, b, t in pairs])
+
+
+def bootstrap(pairs: list[tuple[str, list, list]], stat, reps: int = 2000, seed: int = 0) -> tuple[float, float] | None:
+    """95% interval of effect(): resample tasks (a task's clear and vague prompts go together), then runs in each arm."""
+    rnd = random.Random(seed)
+    groups: dict[str, list] = {}
+    for pair in pairs:
+        groups.setdefault(pair[0].removesuffix("--vague"), []).append(pair)
+    keys = sorted(groups)
+    values = []
+    for _ in range(reps):
+        sample = [(task, rnd.choices(b, k=len(b)), rnd.choices(t, k=len(t)))
+                  for k in rnd.choices(keys, k=len(keys)) for task, b, t in groups[k]]
+        if (v := effect(sample, stat)) is not None:
+            values.append(v)
+    if len(values) < reps / 2:
+        return None
+    values.sort()
+    return values[int(len(values) * 0.025)], values[int(len(values) * 0.975) - 1]
+
+
+def cross_task(tasks: list[str], model: str, plugin: str | None, reports_dir: Path) -> None:
+    """One table per treatment: a row per task, then the mean effect over tasks with its 95% interval."""
+    by_task = {task: collect(task, model, plugin, reports_dir) for task in tasks}
+    treatments = sorted({c for conds in by_task.values() for c in conds if c != "baseline"})
+    print(f"# Benchmark report: {len(tasks)} task prompts, {model}\n")
+    print("Each task weighs the same. Intervals: 95% bootstrap over tasks (clear and vague prompts of a task together), then runs.\n")
+    if not treatments:
+        print("No treatment runs found.")
+    few = set()
+    for c in treatments:
+        pairs = [(task, conds["baseline"], conds[c]) for task, conds in sorted(by_task.items()) if conds.get("baseline") and conds.get(c)]
+        missing = [task for task, conds in by_task.items() if conds.get(c) and not conds.get("baseline")]
+        print(f"## {c}\n")
+        print("| task | baseline passed | treatment passed | pass delta | cost delta |")
+        print("|---|---|---|---|---|")
+        for task, b, t in pairs:
+            few |= {task} if min(len(b), len(t)) < MIN_RUNS else set()
+            kb, kt = round(passed(b) * len(b)), round(passed(t) * len(t))
+            print(f"| {task} | {kb}/{len(b)} | {kt}/{len(t)} | {delta(passed(t), passed(b), pts=True)} | {'n/a' if (r := cost_ratio(b, t)) is None else f'{r * 100:+.0f}%'} |")
+        subsets = [("all prompts", pairs)]
+        clear, vague = [p for p in pairs if not p[0].endswith("--vague")], [p for p in pairs if p[0].endswith("--vague")]
+        if clear and vague:
+            subsets += [("clear prompt", clear), ("vague prompt", vague)]
+        for name, sub in subsets if pairs else []:
+            nb, nt = sum(len(b) for _, b, _ in sub), sum(len(t) for _, _, t in sub)
+            kb = sum(round(passed(b) * len(b)) for _, b, _ in sub)
+            kt = sum(round(passed(t) * len(t)) for _, _, t in sub)
+            cells = []
+            for stat, unit in ((lambda b, t: passed(t) - passed(b), " pts"), (cost_ratio, "%")):
+                e, ci = effect(sub, stat), bootstrap(sub, stat)
+                cells.append("n/a" if e is None else f"{e * 100:+.1f}{unit}" + (f" [{ci[0] * 100:+.1f}, {ci[1] * 100:+.1f}]" if ci else ""))
+            print(f"| **mean, {name}** ({len(sub)}) | {kb}/{nb} | {kt}/{nt} | {cells[0]} | {cells[1]} |")
+        if missing:
+            print(f"\nNo baseline for: {', '.join(missing)}")
+        print()
+    if few:
+        print(f"WARNING: fewer than {MIN_RUNS} runs in an arm for {', '.join(sorted(few))}: their rates are mostly noise.", file=sys.stderr)
+
+
+def treated_tasks(model: str, plugin: str | None, reports_dir: Path) -> list[str]:
+    """Every task with treatment runs for this model (and plugin)."""
+    tasks = set()
+    for path in reports_dir.glob("*-treatment-*.json"):
+        run = json.loads(path.read_text())
+        base = plugin_label(run).split(" ")[0]
+        if ran_on(run, model) and (not plugin or plugin in (base, base.split("@")[0])):
+            tasks.add(run["task"])
+    return sorted(tasks)
+
+
+def pct(v):
+    return None if v is None else v * 100
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--task", help="task id, e.g. rename-class; a comma list gives one table across tasks")
+    ap.add_argument("--all", action="store_true", help="one table across every task with treatment runs (for --model and --plugin)")
+    ap.add_argument("--model", default="claude-haiku-5-5", help="only runs made with this model (default: claude-haiku-5-5)")
+    ap.add_argument("--plugin", help="only this plugin: name or name@version (default: one row per plugin and version)")
+    args = ap.parse_args()
+    if bool(args.task) == args.all:
+        ap.error("give --task or --all")
+
+    reports_dir = Path(os.environ.get("BENCH_REPORTS_DIR", REPO_ROOT / "reports"))
+    tasks = treated_tasks(args.model, args.plugin, reports_dir) if args.all else [t.strip() for t in args.task.split(",")]
+    if len(tasks) != 1 or args.all:
+        return cross_task(tasks, args.model, args.plugin, reports_dir)
+    args.task = tasks[0]
+    runs_by_condition = collect(args.task, args.model, args.plugin, reports_dir)
 
     baseline_hashes = {r.get("task_hash") for r in runs_by_condition.get("baseline", []) if r.get("task_hash")}
     treatment_hashes = {r.get("task_hash") for c, runs in runs_by_condition.items() if c != "baseline" for r in runs if r.get("task_hash")}
@@ -163,7 +263,6 @@ def main():
     sums = {}
     for condition, runs in rows.items():
         s = sums[condition] = summarize(runs, tools)
-        pct = lambda v: None if v is None else v * 100
         print(
             f"| {condition} | {s['n']} | {fmt(pct(s['pass_rate']), 0, suffix='%')} | {fmt(pct(s['asked_rate']), 0, suffix='%')} "
             f"| {fmt(s['duration_s'], 1, suffix='s')} | {fmt(s['cost_usd'], 3, prefix='$')} "
@@ -181,6 +280,10 @@ def main():
             f"| **{name}** | | {delta(t['pass_rate'], b['pass_rate'], pts=True)} | {delta(t['asked_rate'], b['asked_rate'], pts=True)} | {d('duration_s')} | {d('cost_usd')} "
             f"| {d('tokens_in')} | {d('tokens_out')} | {d('cache_read')} | {d('cache_write')} | {d('turns')} | | |" + " |" * len(extra)
         )
+
+
+    if any(s["n"] < MIN_RUNS for s in sums.values()):
+        print(f"WARNING: fewer than {MIN_RUNS} runs in a row: its rates are mostly noise.", file=sys.stderr)
 
 
 if __name__ == "__main__":

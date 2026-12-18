@@ -11,15 +11,15 @@ import run
 MODEL = "claude-haiku-5-5"
 
 
-def write(d, task, cond, idx, passed, **extra):
+def write(d, task, cond, idx, passed, **extra):  # the run records its task, as run.py does
     folder = Path(d, "baseline-pool", MODEL, task, "h.fresh") if cond == "baseline" else Path(d)
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"{task}-{cond}-{idx}-abcd1234.json").write_text(json.dumps(
-        {"condition": cond, "score": {"passed": passed}, "task_hash": "h", **extra}))
+        {"task": task, "condition": cond, "score": {"passed": passed}, "task_hash": "h", **extra}))
 
 
 def report(d, task, *args):
-    return subprocess.run([sys.executable, str(Path(__file__).with_name("report.py")), "--task", task, *args],
+    return subprocess.run([sys.executable, str(Path(__file__).with_name("report.py")), *(["--task", task] if task else []), *args],
                           env={**os.environ, "BENCH_REPORTS_DIR": d}, capture_output=True, text=True, check=True).stdout
 
 
@@ -32,6 +32,19 @@ def test_variants_do_not_mix():
             out = report(d, task)
             assert f"| baseline | 1 | {rate} |" in out, out
             assert f"| treatment: unknown plugin | 1 | {rate} |" in out, out
+
+
+def test_cross_task():
+    with tempfile.TemporaryDirectory() as d:
+        p = {"name": "a", "version": "1", "invocation": "hint"}
+        for task, (kb, kt) in {"x__y-1": (1, 3), "x__y-1--vague": (0, 1), "z__w-2": (2, 2)}.items():
+            for i in range(3):
+                write(d, task, "baseline", i, i < kb, model=MODEL, agent={"total_cost_usd": 1.0})
+                write(d, task, "treatment", i, i < kt, model=MODEL, plugin=p, agent={"total_cost_usd": 1.5})
+        for out in (report(d, "x__y-1,x__y-1--vague,z__w-2"), report(d, None, "--all")):
+            assert "| x__y-1 | 1/3 | 3/3 | +67 pts | +50% |" in out, out
+            assert "| **mean, all prompts** (3) | 3/9 | 6/9 | +33.3 pts [" in out, out
+            assert "| **mean, clear prompt** (2) | 3/6 | 5/6 | +33.3 pts" in out, out
 
 
 def test_plugins_and_models_do_not_mix():
