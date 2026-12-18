@@ -189,6 +189,11 @@
   "ok": false,
   "pass_to_pass_broken": 37
  },
+ "LSSTDESC__gcr-catalogs-524": {
+  "fail_to_pass": "0/9",
+  "ok": false,
+  "pass_to_pass_broken": 193
+ },
  "LSSTDESC__healsparse-157": {
   "fail_to_pass": "0/3",
   "ok": false,
@@ -2299,6 +2304,11 @@
   "ok": true,
   "pass_to_pass_broken": 0
  },
+ "magpylib__magpylib-789": {
+  "fail_to_pass": "1/1",
+  "ok": true,
+  "pass_to_pass_broken": 0
+ },
  "mahmoud__boltons-341": {
   "fail_to_pass": "1/1",
   "ok": true,
@@ -2463,6 +2473,11 @@
   "fail_to_pass": "1/1",
   "ok": true,
   "pass_to_pass_broken": 0
+ },
+ "mozilla__bleach-669": {
+  "fail_to_pass": "0/1",
+  "ok": false,
+  "pass_to_pass_broken": 195
  },
  "mpdavis__python-jose-76": {
   "fail_to_pass": "1/1",
