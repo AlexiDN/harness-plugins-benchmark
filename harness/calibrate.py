@@ -88,14 +88,17 @@ def quota_state():
     if not fresh:
         # session closed: no live percentage. The last known value still applies while its window is open.
         reset = (fh or {}).get("resets_at")
-        if reset is None:
-            return "no 5 h quota in the status line data"
-        if reset > now and (fh.get("used_percentage") or 0) >= STOP_PCT:
+        if reset is not None and reset > now and (fh.get("used_percentage") or 0) >= STOP_PCT:
             return f"last known 5 h at {fh['used_percentage']}% (limit {STOP_PCT}%), window open until reset"
         # otherwise keep going under the per-window run cap only
-        while reset <= now:
-            reset += 5 * 3600
-        used = window_runs(reset - 5 * 3600)
+        if reset is None:
+            # no 5 h block: Claude Code omits it while the window is unused, so the window began after the capture
+            start = max(q.get("captured_at", 0), now - 5 * 3600)
+        else:
+            while reset <= now:
+                reset += 5 * 3600
+            start = reset - 5 * 3600
+        used = window_runs(start)
         if used >= RUNS_PER_WINDOW:
             return f"no live quota data, {used} runs in this 5 h window (cap {RUNS_PER_WINDOW})"
         return None
